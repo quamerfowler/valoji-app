@@ -1,0 +1,190 @@
+// Pages Store - Manages waitlist pages data
+import { create } from "zustand";
+import { persist, createJSONStorage } from "zustand/middleware";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { Page, PageFormData } from "../types/models";
+import { v4 as uuidv4 } from "uuid";
+
+interface PagesState {
+  pages: Page[];
+  isLoading: boolean;
+  error: string | null;
+}
+
+interface PagesActions {
+  fetchPages: (ownerId: string) => void;
+  createPage: (ownerId: string, data: PageFormData) => Promise<Page | null>;
+  updatePage: (pageId: string, data: Partial<PageFormData>) => Promise<boolean>;
+  publishPage: (pageId: string) => Promise<boolean>;
+  deletePage: (pageId: string) => Promise<boolean>;
+  getPageById: (pageId: string) => Page | undefined;
+  getPageBySlug: (slug: string) => Page | undefined;
+  isSlugUnique: (slug: string, excludePageId?: string) => boolean;
+  incrementSubscriberCount: (pageId: string) => void;
+  clearError: () => void;
+}
+
+type PagesStore = PagesState & PagesActions;
+
+const generateSlug = (name: string): string => {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, "")
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-")
+    .trim();
+};
+
+const usePagesStore = create<PagesStore>()(
+  persist(
+    (set, get) => ({
+      pages: [],
+      isLoading: false,
+      error: null,
+
+      fetchPages: (ownerId: string) => {
+        const userPages = get().pages.filter(p => p.ownerId === ownerId);
+        set({ pages: get().pages, isLoading: false });
+      },
+
+      createPage: async (ownerId: string, data: PageFormData) => {
+        set({ isLoading: true, error: null });
+
+        // Validate slug uniqueness
+        const slug = data.slug || generateSlug(data.name);
+        if (!get().isSlugUnique(slug)) {
+          set({ isLoading: false, error: "This URL slug is already taken. Please choose a different one." });
+          return null;
+        }
+
+        const now = Date.now();
+        const newPage: Page = {
+          id: uuidv4(),
+          ownerId,
+          name: data.name,
+          headline: data.headline,
+          subheadline: data.subheadline,
+          buttonLabel: data.buttonLabel || "Join Waitlist",
+          slug,
+          primaryColor: data.primaryColor || "#6C3BFF",
+          status: "draft",
+          createdAt: now,
+          updatedAt: now,
+          subscriberCount: 0,
+        };
+
+        set(state => ({
+          pages: [...state.pages, newPage],
+          isLoading: false,
+          error: null,
+        }));
+
+        return newPage;
+      },
+
+      updatePage: async (pageId: string, data: Partial<PageFormData>) => {
+        set({ isLoading: true, error: null });
+
+        const page = get().getPageById(pageId);
+        if (!page) {
+          set({ isLoading: false, error: "Page not found" });
+          return false;
+        }
+
+        // Validate slug uniqueness if slug is being changed
+        if (data.slug && data.slug !== page.slug && !get().isSlugUnique(data.slug, pageId)) {
+          set({ isLoading: false, error: "This URL slug is already taken. Please choose a different one." });
+          return false;
+        }
+
+        set(state => ({
+          pages: state.pages.map(p =>
+            p.id === pageId
+              ? {
+                  ...p,
+                  ...data,
+                  updatedAt: Date.now(),
+                }
+              : p
+          ),
+          isLoading: false,
+          error: null,
+        }));
+
+        return true;
+      },
+
+      publishPage: async (pageId: string) => {
+        set({ isLoading: true, error: null });
+
+        const page = get().getPageById(pageId);
+        if (!page) {
+          set({ isLoading: false, error: "Page not found" });
+          return false;
+        }
+
+        set(state => ({
+          pages: state.pages.map(p =>
+            p.id === pageId
+              ? {
+                  ...p,
+                  status: "published" as const,
+                  updatedAt: Date.now(),
+                }
+              : p
+          ),
+          isLoading: false,
+          error: null,
+        }));
+
+        return true;
+      },
+
+      deletePage: async (pageId: string) => {
+        set({ isLoading: true, error: null });
+
+        set(state => ({
+          pages: state.pages.filter(p => p.id !== pageId),
+          isLoading: false,
+          error: null,
+        }));
+
+        return true;
+      },
+
+      getPageById: (pageId: string) => {
+        return get().pages.find(p => p.id === pageId);
+      },
+
+      getPageBySlug: (slug: string) => {
+        return get().pages.find(p => p.slug === slug);
+      },
+
+      isSlugUnique: (slug: string, excludePageId?: string) => {
+        const existingPage = get().pages.find(p => p.slug === slug && p.id !== excludePageId);
+        return !existingPage;
+      },
+
+      incrementSubscriberCount: (pageId: string) => {
+        set(state => ({
+          pages: state.pages.map(p =>
+            p.id === pageId
+              ? { ...p, subscriberCount: p.subscriberCount + 1 }
+              : p
+          ),
+        }));
+      },
+
+      clearError: () => {
+        set({ error: null });
+      },
+    }),
+    {
+      name: "waitlist-pages",
+      storage: createJSONStorage(() => AsyncStorage),
+      partialize: (state) => ({ pages: state.pages }),
+    }
+  )
+);
+
+export default usePagesStore;

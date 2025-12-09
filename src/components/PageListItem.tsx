@@ -1,0 +1,89 @@
+import React from "react";
+import { View, Text, Pressable } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { Page } from "../types/models";
+
+interface PageListItemProps {
+  page: Page;
+  onPress: () => void;
+  onEdit: () => void;
+  onCopyLink: () => void;
+  baseUrl?: string;
+}
+
+export default function PageListItem({
+  page,
+  onPress,
+  onEdit,
+  onCopyLink,
+  baseUrl = "yourapp.com",
+}: PageListItemProps) {
+  const getStatusBadge = () => {
+    if (page.status === "published") {
+      return (
+        <View className="flex-row items-center bg-green-50 px-2 py-1 rounded-full">
+          <View className="w-1.5 h-1.5 rounded-full bg-green-500 mr-1" />
+          <Text className="text-xs font-medium text-green-700">Published</Text>
+        </View>
+      );
+    }
+    return (
+      <View className="flex-row items-center bg-amber-50 px-2 py-1 rounded-full">
+        <View className="w-1.5 h-1.5 rounded-full bg-amber-500 mr-1" />
+        <Text className="text-xs font-medium text-amber-700">Draft</Text>
+      </View>
+    );
+  };
+
+  return (
+    <Pressable
+      onPress={onPress}
+      className="bg-white rounded-2xl p-4 mb-3 border border-neutral-100 active:bg-neutral-50"
+    >
+      <View className="flex-row items-start justify-between mb-3">
+        <View className="flex-1 mr-3">
+          <Text className="text-lg font-semibold text-neutral-900 mb-1" numberOfLines={1}>
+            {page.name}
+          </Text>
+          <Text className="text-sm text-neutral-500" numberOfLines={1}>
+            {baseUrl}/p/{page.slug}
+          </Text>
+        </View>
+        {getStatusBadge()}
+      </View>
+
+      <View className="flex-row items-center justify-between">
+        <View className="flex-row items-center">
+          <Ionicons name="people-outline" size={16} color="#6B7280" />
+          <Text className="text-sm text-neutral-600 ml-1.5">
+            {page.subscriberCount || 0} subscriber{page.subscriberCount !== 1 ? "s" : ""}
+          </Text>
+        </View>
+
+        <View className="flex-row items-center gap-2">
+          <Pressable
+            onPress={(e) => {
+              e.stopPropagation();
+              onCopyLink();
+            }}
+            className="flex-row items-center bg-neutral-100 px-3 py-1.5 rounded-lg active:bg-neutral-200"
+          >
+            <Ionicons name="link-outline" size={14} color="#525252" />
+            <Text className="text-xs font-medium text-neutral-700 ml-1">Copy Link</Text>
+          </Pressable>
+
+          <Pressable
+            onPress={(e) => {
+              e.stopPropagation();
+              onEdit();
+            }}
+            className="flex-row items-center bg-neutral-100 px-3 py-1.5 rounded-lg active:bg-neutral-200"
+          >
+            <Ionicons name="pencil-outline" size={14} color="#525252" />
+            <Text className="text-xs font-medium text-neutral-700 ml-1">Edit</Text>
+          </Pressable>
+        </View>
+      </View>
+    </Pressable>
+  );
+}
