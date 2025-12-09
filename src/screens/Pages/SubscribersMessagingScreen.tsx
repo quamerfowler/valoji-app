@@ -7,6 +7,7 @@ import {
   Platform,
   Pressable,
   Modal,
+  TextInput,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -54,6 +55,9 @@ export default function SubscribersMessagingScreen({
   const [body, setBody] = useState("");
   const [sendSuccess, setSendSuccess] = useState<{ sent: number } | null>(null);
   const [errors, setErrors] = useState<{ subject?: string; body?: string }>({});
+
+  // Subscriber search state
+  const [subscriberSearchQuery, setSubscriberSearchQuery] = useState("");
 
   const handleCopyLink = useCallback(async () => {
     if (!page) return;
@@ -112,6 +116,21 @@ export default function SubscribersMessagingScreen({
 
     return { today, last7Days, thisMonth, total };
   }, [subscribers]);
+
+  // Filter subscribers based on search query
+  const filteredSubscribers = useMemo(() => {
+    if (!subscriberSearchQuery.trim()) {
+      return subscribers;
+    }
+
+    const query = subscriberSearchQuery.toLowerCase().trim();
+    return subscribers.filter(subscriber => {
+      const nameMatch = subscriber.name?.toLowerCase().includes(query);
+      const emailMatch = subscriber.email.toLowerCase().includes(query);
+      const phoneMatch = subscriber.phone?.toLowerCase().includes(query);
+      return nameMatch || emailMatch || phoneMatch;
+    });
+  }, [subscribers, subscriberSearchQuery]);
 
   if (!page) {
     return (
@@ -181,51 +200,43 @@ export default function SubscribersMessagingScreen({
         </View>
       </View>
 
-      {/* Analytics Summary - only show if there are subscribers */}
-      {subscribers.length > 0 && (
-        <View className="px-5 pt-4">
-          <View className="bg-white rounded-xl p-4 mb-4">
-            <View className="flex-row items-center justify-between mb-3">
-              <Text className="text-base font-semibold text-neutral-900">
-                Analytics
-              </Text>
-              <Pressable
-                onPress={() => navigation.navigate("WaitlistAnalytics", { pageId })}
-                className="flex-row items-center"
-              >
-                <Text className="text-sm font-medium text-indigo-600 mr-1">
-                  View full analytics
-                </Text>
-                <Ionicons name="chevron-forward" size={16} color="#6366F1" />
-              </Pressable>
+      {/* View Analytics Card - Always visible */}
+      <View className="px-5 pt-4">
+        <Pressable
+          onPress={() => navigation.navigate("WaitlistAnalytics", { pageId })}
+          className="bg-white rounded-xl p-4 flex-row items-center justify-between active:bg-neutral-50"
+        >
+          <View className="flex-row items-center">
+            <View className="bg-indigo-50 p-2.5 rounded-lg mr-3">
+              <Ionicons name="stats-chart" size={20} color="#6366F1" />
             </View>
+            <Text className="text-base font-semibold text-neutral-900">
+              View analytics
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color="#9CA3AF" />
+        </Pressable>
+      </View>
 
-            <View className="flex-row flex-wrap gap-3">
-              <View className="flex-1 min-w-[22%] bg-neutral-50 rounded-lg p-3">
-                <Text className="text-xs text-neutral-500 mb-0.5">Today</Text>
-                <Text className="text-2xl font-bold text-neutral-900">
-                  {analyticsData.today}
-                </Text>
-              </View>
-              <View className="flex-1 min-w-[22%] bg-neutral-50 rounded-lg p-3">
-                <Text className="text-xs text-neutral-500 mb-0.5">Last 7 days</Text>
-                <Text className="text-2xl font-bold text-neutral-900">
-                  {analyticsData.last7Days}
-                </Text>
-              </View>
-              <View className="flex-1 min-w-[22%] bg-neutral-50 rounded-lg p-3">
-                <Text className="text-xs text-neutral-500 mb-0.5">This month</Text>
-                <Text className="text-2xl font-bold text-neutral-900">
-                  {analyticsData.thisMonth}
-                </Text>
-              </View>
-              <View className="flex-1 min-w-[22%] bg-neutral-50 rounded-lg p-3">
-                <Text className="text-xs text-neutral-500 mb-0.5">Total</Text>
-                <Text className="text-2xl font-bold text-neutral-900">
-                  {analyticsData.total}
-                </Text>
-              </View>
-            </View>
+      {/* Subscriber Search Bar - Only show if there are subscribers */}
+      {subscribers.length > 0 && (
+        <View className="px-5 pt-4 pb-2">
+          <View className="flex-row items-center bg-white border border-neutral-200 rounded-xl px-4 py-3">
+            <Ionicons name="search" size={18} color="#9CA3AF" />
+            <TextInput
+              className="flex-1 ml-3 text-base text-neutral-900"
+              placeholder="Search subscribers"
+              placeholderTextColor="#9CA3AF"
+              value={subscriberSearchQuery}
+              onChangeText={setSubscriberSearchQuery}
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+            {subscriberSearchQuery.length > 0 && (
+              <Pressable onPress={() => setSubscriberSearchQuery("")} className="ml-2">
+                <Ionicons name="close-circle" size={18} color="#9CA3AF" />
+              </Pressable>
+            )}
           </View>
         </View>
       )}
@@ -237,6 +248,23 @@ export default function SubscribersMessagingScreen({
           title="No subscribers yet"
           description="Share your link to start collecting emails for your waitlist"
         />
+      ) : filteredSubscribers.length === 0 ? (
+        // Search returned no results
+        <View className="flex-1 items-center justify-center px-8">
+          <Ionicons name="search" size={64} color="#D1D5DB" />
+          <Text className="text-lg font-semibold text-neutral-900 mt-4">
+            No subscribers found
+          </Text>
+          <Text className="text-sm text-neutral-500 text-center mt-2">
+            No subscribers match &quot;{subscriberSearchQuery}&quot;
+          </Text>
+          <Pressable
+            onPress={() => setSubscriberSearchQuery("")}
+            className="mt-4 bg-indigo-600 px-6 py-3 rounded-xl active:bg-indigo-700"
+          >
+            <Text className="text-white font-semibold">Clear Search</Text>
+          </Pressable>
+        </View>
       ) : (
         <ScrollView
           className="flex-1"
@@ -244,10 +272,10 @@ export default function SubscribersMessagingScreen({
           showsVerticalScrollIndicator={false}
         >
           <Text className="text-xs font-semibold text-neutral-400 uppercase tracking-wide mb-3">
-            Subscribers ({subscribers.length})
+            Subscribers ({filteredSubscribers.length})
           </Text>
           <View className="bg-white rounded-xl px-4 overflow-hidden">
-            {subscribers.map((subscriber, index) => (
+            {filteredSubscribers.map((subscriber, index) => (
               <SubscriberListItem
                 key={subscriber.id}
                 subscriber={subscriber}
