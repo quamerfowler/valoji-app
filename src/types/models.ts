@@ -79,4 +79,19 @@ export type MainStackParamList = {
   PageEditor: { pageId?: string };
   SubscribersMessaging: { pageId: string };
   WaitlistAnalytics: { pageId: string };
+  PageFullPreview: {
+    name: string;
+    headline: string;
+    subheadline: string;
+    buttonLabel: string;
+    primaryColor: string;
+    logoUrl: string;
+    socialHandle: string;
+    socialUrl: string;
+    bottomImageUrl: string;
+    showLogo: boolean;
+    showBottomImage: boolean;
+    collectName: boolean;
+    collectPhone: boolean;
+  };
 };

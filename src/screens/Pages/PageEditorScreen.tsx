@@ -547,6 +547,35 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
             </View>
           </View>
 
+          {/* Preview Button */}
+          <Pressable
+            onPress={() => {
+              navigation.navigate("PageFullPreview", {
+                name: formData.name,
+                headline: formData.headline,
+                subheadline: formData.subheadline,
+                buttonLabel: formData.buttonLabel,
+                primaryColor: formData.primaryColor,
+                logoUrl,
+                socialHandle,
+                socialUrl,
+                bottomImageUrl,
+                showLogo,
+                showBottomImage,
+                collectName,
+                collectPhone,
+              });
+            }}
+            className="bg-white border-2 border-indigo-600 rounded-xl py-3.5 px-4 mb-6 active:bg-indigo-50"
+          >
+            <View className="flex-row items-center justify-center">
+              <Ionicons name="eye-outline" size={20} color="#6366F1" />
+              <Text className="text-indigo-600 font-semibold text-base ml-2">
+                Full Page Preview
+              </Text>
+            </View>
+          </Pressable>
+
           {/* Action Buttons */}
           <View className="gap-3">
             <PrimaryButton

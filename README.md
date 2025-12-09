@@ -10,6 +10,7 @@ A Linktree-style mobile app for creating waitlist landing pages. Create beautifu
   - Custom colors and button labels
   - Optional name and phone collection
   - Bottom promo images
+  - **Full-page preview** before publishing
 - **Manage Subscribers**: View all subscribers with their details
 - **Analytics Dashboard**: Track subscriber growth with visual charts
   - Per-waitlist analytics (today, last 7 days, this month, all time)
@@ -40,7 +41,8 @@ src/
 │       ├── PageEditorScreen.tsx
 │       ├── PagesListScreen.tsx
 │       ├── SubscribersMessagingScreen.tsx
-│       └── WaitlistAnalyticsScreen.tsx
+│       ├── WaitlistAnalyticsScreen.tsx
+│       └── PageFullPreviewScreen.tsx
 ├── state/               # Zustand stores with AsyncStorage persistence
 │   ├── authStore.ts
 │   ├── pagesStore.ts
@@ -74,8 +76,9 @@ src/
 2. **SignupScreen** - Create new account
 3. **PagesListScreen** - View all your waitlist pages
 4. **PageEditorScreen** - Create/edit landing pages with live preview and branding options
-5. **SubscribersMessagingScreen** - View subscribers, analytics summary, and send messages
-6. **WaitlistAnalyticsScreen** - Detailed analytics with bar chart visualization
+5. **PageFullPreviewScreen** - Full-page preview of landing page with current form values (unsaved changes included)
+6. **SubscribersMessagingScreen** - View subscribers, analytics summary, and send messages
+7. **WaitlistAnalyticsScreen** - Detailed analytics with bar chart visualization
 
 ## Current Implementation
 
