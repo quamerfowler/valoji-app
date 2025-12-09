@@ -1,5 +1,5 @@
-import React, { useCallback } from "react";
-import { View, Text, ScrollView, Pressable, Alert } from "react-native";
+import React, { useCallback, useState, useMemo } from "react";
+import { View, Text, ScrollView, Pressable, Alert, TextInput } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { Ionicons } from "@expo/vector-icons";
@@ -26,6 +26,23 @@ export default function PagesListScreen({ navigation }: PagesListScreenProps) {
 
   const pages = usePagesStore(s => s.pages);
   const userPages = pages.filter(p => p.ownerId === userId).sort((a, b) => b.updatedAt - a.updatedAt);
+
+  // Search state
+  const [searchQuery, setSearchQuery] = useState("");
+
+  // Filter pages based on search query
+  const filteredPages = useMemo(() => {
+    if (!searchQuery.trim()) {
+      return userPages;
+    }
+
+    const query = searchQuery.toLowerCase().trim();
+    return userPages.filter(page => {
+      const nameMatch = page.name.toLowerCase().includes(query);
+      const slugMatch = page.slug.toLowerCase().includes(query);
+      return nameMatch || slugMatch;
+    });
+  }, [userPages, searchQuery]);
 
   const handleCopyLink = useCallback(async (slug: string) => {
     const url = `https://${BASE_URL}/p/${slug}`;
@@ -78,6 +95,29 @@ export default function PagesListScreen({ navigation }: PagesListScreenProps) {
         </View>
       </View>
 
+      {/* Search Bar - Only show if there are pages */}
+      {userPages.length > 0 && (
+        <View className="px-5 pt-4 pb-2 bg-neutral-50">
+          <View className="flex-row items-center bg-white border border-neutral-200 rounded-xl px-4 py-3">
+            <Ionicons name="search" size={18} color="#9CA3AF" />
+            <TextInput
+              className="flex-1 ml-3 text-base text-neutral-900"
+              placeholder="Search waitlists"
+              placeholderTextColor="#9CA3AF"
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+            {searchQuery.length > 0 && (
+              <Pressable onPress={() => setSearchQuery("")} className="ml-2">
+                <Ionicons name="close-circle" size={18} color="#9CA3AF" />
+              </Pressable>
+            )}
+          </View>
+        </View>
+      )}
+
       {/* Content */}
       {userPages.length === 0 ? (
         <EmptyState
@@ -87,13 +127,30 @@ export default function PagesListScreen({ navigation }: PagesListScreenProps) {
           actionLabel="Create Page"
           onAction={() => navigation.navigate("PageEditor", {})}
         />
+      ) : filteredPages.length === 0 ? (
+        // Search returned no results
+        <View className="flex-1 items-center justify-center px-8">
+          <Ionicons name="search" size={64} color="#D1D5DB" />
+          <Text className="text-lg font-semibold text-neutral-900 mt-4">
+            No waitlists found
+          </Text>
+          <Text className="text-sm text-neutral-500 text-center mt-2">
+            No waitlists match &quot;{searchQuery}&quot;
+          </Text>
+          <Pressable
+            onPress={() => setSearchQuery("")}
+            className="mt-4 bg-indigo-600 px-6 py-3 rounded-xl active:bg-indigo-700"
+          >
+            <Text className="text-white font-semibold">Clear Search</Text>
+          </Pressable>
+        </View>
       ) : (
         <ScrollView
           className="flex-1"
           contentContainerClassName="px-4 py-4"
           showsVerticalScrollIndicator={false}
         >
-          {userPages.map((page) => (
+          {filteredPages.map((page) => (
             <PageListItem
               key={page.id}
               page={page}
