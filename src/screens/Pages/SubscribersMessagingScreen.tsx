@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useMemo } from "react";
 import {
   View,
   Text,
@@ -15,6 +15,7 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
 import { format } from "date-fns";
+import { startOfDay, startOfMonth, subDays, subMonths } from "date-fns";
 import { MainStackParamList, MessageFormData } from "../../types/models";
 import usePagesStore from "../../state/pagesStore";
 import useSubscribersStore from "../../state/subscribersStore";
@@ -97,6 +98,21 @@ export default function SubscribersMessagingScreen({
     }
   };
 
+  // Compute analytics summary
+  const analyticsData = useMemo(() => {
+    const now = new Date();
+    const todayStart = startOfDay(now);
+    const sevenDaysAgo = startOfDay(subDays(now, 7));
+    const monthStart = startOfMonth(now);
+
+    const today = subscribers.filter(sub => new Date(sub.createdAt) >= todayStart).length;
+    const last7Days = subscribers.filter(sub => new Date(sub.createdAt) >= sevenDaysAgo).length;
+    const thisMonth = subscribers.filter(sub => new Date(sub.createdAt) >= monthStart).length;
+    const total = subscribers.length;
+
+    return { today, last7Days, thisMonth, total };
+  }, [subscribers]);
+
   if (!page) {
     return (
       <View className="flex-1 bg-white items-center justify-center">
@@ -164,6 +180,55 @@ export default function SubscribersMessagingScreen({
           </View>
         </View>
       </View>
+
+      {/* Analytics Summary - only show if there are subscribers */}
+      {subscribers.length > 0 && (
+        <View className="px-5 pt-4">
+          <View className="bg-white rounded-xl p-4 mb-4">
+            <View className="flex-row items-center justify-between mb-3">
+              <Text className="text-base font-semibold text-neutral-900">
+                Analytics
+              </Text>
+              <Pressable
+                onPress={() => navigation.navigate("WaitlistAnalytics", { pageId })}
+                className="flex-row items-center"
+              >
+                <Text className="text-sm font-medium text-indigo-600 mr-1">
+                  View full analytics
+                </Text>
+                <Ionicons name="chevron-forward" size={16} color="#6366F1" />
+              </Pressable>
+            </View>
+
+            <View className="flex-row flex-wrap gap-3">
+              <View className="flex-1 min-w-[22%] bg-neutral-50 rounded-lg p-3">
+                <Text className="text-xs text-neutral-500 mb-0.5">Today</Text>
+                <Text className="text-2xl font-bold text-neutral-900">
+                  {analyticsData.today}
+                </Text>
+              </View>
+              <View className="flex-1 min-w-[22%] bg-neutral-50 rounded-lg p-3">
+                <Text className="text-xs text-neutral-500 mb-0.5">Last 7 days</Text>
+                <Text className="text-2xl font-bold text-neutral-900">
+                  {analyticsData.last7Days}
+                </Text>
+              </View>
+              <View className="flex-1 min-w-[22%] bg-neutral-50 rounded-lg p-3">
+                <Text className="text-xs text-neutral-500 mb-0.5">This month</Text>
+                <Text className="text-2xl font-bold text-neutral-900">
+                  {analyticsData.thisMonth}
+                </Text>
+              </View>
+              <View className="flex-1 min-w-[22%] bg-neutral-50 rounded-lg p-3">
+                <Text className="text-xs text-neutral-500 mb-0.5">Total</Text>
+                <Text className="text-2xl font-bold text-neutral-900">
+                  {analyticsData.total}
+                </Text>
+              </View>
+            </View>
+          </View>
+        </View>
+      )}
 
       {/* Subscribers List */}
       {subscribers.length === 0 ? (

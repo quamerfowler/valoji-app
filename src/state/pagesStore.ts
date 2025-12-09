@@ -71,6 +71,15 @@ const usePagesStore = create<PagesStore>()(
           createdAt: now,
           updatedAt: now,
           subscriberCount: 0,
+          // New optional fields with defaults
+          logoUrl: (data as any).logoUrl || undefined,
+          socialHandle: (data as any).socialHandle || undefined,
+          socialUrl: (data as any).socialUrl || undefined,
+          bottomImageUrl: (data as any).bottomImageUrl || undefined,
+          showLogo: (data as any).showLogo !== undefined ? (data as any).showLogo : true,
+          showBottomImage: (data as any).showBottomImage !== undefined ? (data as any).showBottomImage : false,
+          collectName: (data as any).collectName || false,
+          collectPhone: (data as any).collectPhone || false,
         };
 
         set(state => ({

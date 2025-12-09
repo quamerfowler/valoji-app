@@ -5,6 +5,7 @@ import { MainStackParamList } from "../types/models";
 import PagesListScreen from "../screens/Pages/PagesListScreen";
 import PageEditorScreen from "../screens/Pages/PageEditorScreen";
 import SubscribersMessagingScreen from "../screens/Pages/SubscribersMessagingScreen";
+import WaitlistAnalyticsScreen from "../screens/Pages/WaitlistAnalyticsScreen";
 
 const Stack = createNativeStackNavigator<MainStackParamList>();
 
@@ -27,6 +28,10 @@ export default function AppNavigator() {
       <Stack.Screen
         name="SubscribersMessaging"
         component={SubscribersMessagingScreen}
+      />
+      <Stack.Screen
+        name="WaitlistAnalytics"
+        component={WaitlistAnalyticsScreen}
       />
     </Stack.Navigator>
   );

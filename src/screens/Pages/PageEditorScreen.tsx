@@ -7,6 +7,8 @@ import {
   Platform,
   Alert,
   Pressable,
+  Switch,
+  Image,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -72,6 +74,16 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
     primaryColor: "#6366F1",
   });
 
+  // New fields state
+  const [logoUrl, setLogoUrl] = useState("");
+  const [socialHandle, setSocialHandle] = useState("");
+  const [socialUrl, setSocialUrl] = useState("");
+  const [bottomImageUrl, setBottomImageUrl] = useState("");
+  const [showLogo, setShowLogo] = useState(true);
+  const [showBottomImage, setShowBottomImage] = useState(false);
+  const [collectName, setCollectName] = useState(false);
+  const [collectPhone, setCollectPhone] = useState(false);
+
   const [errors, setErrors] = useState<Partial<PageFormData>>({});
   const [autoSlug, setAutoSlug] = useState(true);
 
@@ -86,6 +98,15 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
         primaryColor: existingPage.primaryColor || "#6366F1",
       });
       setAutoSlug(false);
+      // Load new optional fields
+      setLogoUrl(existingPage.logoUrl || "");
+      setSocialHandle(existingPage.socialHandle || "");
+      setSocialUrl(existingPage.socialUrl || "");
+      setBottomImageUrl(existingPage.bottomImageUrl || "");
+      setShowLogo(existingPage.showLogo !== undefined ? existingPage.showLogo : true);
+      setShowBottomImage(existingPage.showBottomImage !== undefined ? existingPage.showBottomImage : false);
+      setCollectName(existingPage.collectName || false);
+      setCollectPhone(existingPage.collectPhone || false);
     }
   }, [existingPage]);
 
@@ -138,12 +159,24 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
   const handleSave = async () => {
     if (!validate() || !userId) return;
 
+    const pageData = {
+      ...formData,
+      logoUrl,
+      socialHandle,
+      socialUrl,
+      bottomImageUrl,
+      showLogo,
+      showBottomImage,
+      collectName,
+      collectPhone,
+    };
+
     let success: boolean;
 
     if (isEditing && pageId) {
-      success = await updatePage(pageId, formData);
+      success = await updatePage(pageId, pageData);
     } else {
-      const newPage = await createPage(userId, formData);
+      const newPage = await createPage(userId, pageData);
       success = !!newPage;
     }
 
@@ -156,13 +189,25 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
   const handlePublish = async () => {
     if (!validate() || !userId) return;
 
+    const pageData = {
+      ...formData,
+      logoUrl,
+      socialHandle,
+      socialUrl,
+      bottomImageUrl,
+      showLogo,
+      showBottomImage,
+      collectName,
+      collectPhone,
+    };
+
     let success: boolean;
 
     if (isEditing && pageId) {
-      await updatePage(pageId, formData);
+      await updatePage(pageId, pageData);
       success = await publishPage(pageId);
     } else {
-      const newPage = await createPage(userId, formData);
+      const newPage = await createPage(userId, pageData);
       if (newPage) {
         success = await publishPage(newPage.id);
       } else {
@@ -311,6 +356,113 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
             </View>
           </View>
 
+          {/* Branding & Social Fields */}
+          <View className="mb-4">
+            <Text className="text-base font-semibold text-neutral-900 mb-3">
+              Branding & Social
+            </Text>
+
+            {/* Logo URL */}
+            <TextInputField
+              label="Logo URL (optional)"
+              placeholder="https://example.com/logo.png"
+              value={logoUrl}
+              onChangeText={setLogoUrl}
+              autoCapitalize="none"
+            />
+
+            {/* Social Handle */}
+            <TextInputField
+              label="Social handle (optional)"
+              placeholder="@yourhandle"
+              value={socialHandle}
+              onChangeText={setSocialHandle}
+              autoCapitalize="none"
+            />
+
+            {/* Social URL */}
+            <TextInputField
+              label="Social link URL (optional)"
+              placeholder="https://instagram.com/yourhandle"
+              value={socialUrl}
+              onChangeText={setSocialUrl}
+              autoCapitalize="none"
+            />
+
+            {/* Bottom Image URL */}
+            <TextInputField
+              label="Bottom image URL (optional)"
+              placeholder="https://example.com/promo.png"
+              value={bottomImageUrl}
+              onChangeText={setBottomImageUrl}
+              autoCapitalize="none"
+              containerClassName="mb-0"
+            />
+          </View>
+
+          {/* Display Toggles */}
+          <View className="mb-4 bg-neutral-50 rounded-xl p-4">
+            <Text className="text-base font-semibold text-neutral-900 mb-3">
+              Display Options
+            </Text>
+
+            {/* Show Logo Toggle */}
+            <View className="flex-row items-center justify-between mb-3">
+              <View className="flex-1 mr-3">
+                <Text className="text-sm font-medium text-neutral-700">Show logo</Text>
+                <Text className="text-xs text-neutral-500 mt-0.5">Display logo at the top of your page</Text>
+              </View>
+              <Switch
+                value={showLogo}
+                onValueChange={setShowLogo}
+                trackColor={{ false: "#D1D5DB", true: "#6366F1" }}
+                thumbColor="#FFFFFF"
+              />
+            </View>
+
+            {/* Show Bottom Image Toggle */}
+            <View className="flex-row items-center justify-between mb-3">
+              <View className="flex-1 mr-3">
+                <Text className="text-sm font-medium text-neutral-700">Show bottom image</Text>
+                <Text className="text-xs text-neutral-500 mt-0.5">Display promo image at the bottom</Text>
+              </View>
+              <Switch
+                value={showBottomImage}
+                onValueChange={setShowBottomImage}
+                trackColor={{ false: "#D1D5DB", true: "#6366F1" }}
+                thumbColor="#FFFFFF"
+              />
+            </View>
+
+            {/* Collect Name Toggle */}
+            <View className="flex-row items-center justify-between mb-3">
+              <View className="flex-1 mr-3">
+                <Text className="text-sm font-medium text-neutral-700">Collect name</Text>
+                <Text className="text-xs text-neutral-500 mt-0.5">Add name field to signup form</Text>
+              </View>
+              <Switch
+                value={collectName}
+                onValueChange={setCollectName}
+                trackColor={{ false: "#D1D5DB", true: "#6366F1" }}
+                thumbColor="#FFFFFF"
+              />
+            </View>
+
+            {/* Collect Phone Toggle */}
+            <View className="flex-row items-center justify-between">
+              <View className="flex-1 mr-3">
+                <Text className="text-sm font-medium text-neutral-700">Collect phone number</Text>
+                <Text className="text-xs text-neutral-500 mt-0.5">Add phone field to signup form</Text>
+              </View>
+              <Switch
+                value={collectPhone}
+                onValueChange={setCollectPhone}
+                trackColor={{ false: "#D1D5DB", true: "#6366F1" }}
+                thumbColor="#FFFFFF"
+              />
+            </View>
+          </View>
+
           {/* Store Error */}
           {storeError && (
             <View className="bg-red-50 rounded-xl p-3 mb-4">
@@ -323,21 +475,75 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
             <Text className="text-xs font-semibold text-neutral-400 uppercase tracking-wide mb-3">
               Preview
             </Text>
-            <View className="bg-white rounded-xl p-4 shadow-sm">
-              <Text className="text-xl font-bold text-neutral-900 mb-1">
+            <View className="bg-white rounded-xl p-5 shadow-sm">
+              {/* Logo */}
+              {showLogo && logoUrl && (
+                <View className="items-center mb-3">
+                  <Image
+                    source={{ uri: logoUrl }}
+                    className="w-12 h-12 rounded-full"
+                    resizeMode="cover"
+                  />
+                </View>
+              )}
+
+              {/* Product Name */}
+              <Text className="text-center text-base font-semibold text-neutral-900 mb-3">
+                {formData.name || "Product Name"}
+              </Text>
+
+              {/* Headline */}
+              <Text className="text-xl font-bold text-neutral-900 mb-2 text-center">
                 {formData.headline || "Your headline here"}
               </Text>
-              <Text className="text-sm text-neutral-500 mb-4">
+
+              {/* Subheadline */}
+              <Text className="text-sm text-neutral-500 mb-4 text-center">
                 {formData.subheadline || "Your subheadline here"}
               </Text>
-              <View
-                className="py-3 px-4 rounded-lg items-center"
-                style={{ backgroundColor: formData.primaryColor }}
-              >
-                <Text className="text-white font-semibold">
-                  {formData.buttonLabel || "Join Waitlist"}
-                </Text>
+
+              {/* Form Card Preview */}
+              <View className="bg-neutral-50 rounded-lg p-3 mb-3">
+                {collectName && (
+                  <View className="bg-white border border-neutral-200 rounded-lg px-3 py-2.5 mb-2">
+                    <Text className="text-sm text-neutral-400">Name</Text>
+                  </View>
+                )}
+                {collectPhone && (
+                  <View className="bg-white border border-neutral-200 rounded-lg px-3 py-2.5 mb-2">
+                    <Text className="text-sm text-neutral-400">Phone number</Text>
+                  </View>
+                )}
+                <View className="bg-white border border-neutral-200 rounded-lg px-3 py-2.5 mb-3">
+                  <Text className="text-sm text-neutral-400">Enter your email</Text>
+                </View>
+
+                {/* CTA Button */}
+                <View
+                  className="py-3 px-4 rounded-lg items-center"
+                  style={{ backgroundColor: formData.primaryColor }}
+                >
+                  <Text className="text-white font-semibold">
+                    {formData.buttonLabel || "Join Waitlist"}
+                  </Text>
+                </View>
               </View>
+
+              {/* Social Follow */}
+              {socialHandle && socialUrl && (
+                <Text className="text-xs text-center text-neutral-600 mb-3">
+                  Follow <Text className="text-indigo-600">{socialHandle}</Text> for updates
+                </Text>
+              )}
+
+              {/* Bottom Image */}
+              {showBottomImage && bottomImageUrl && (
+                <Image
+                  source={{ uri: bottomImageUrl }}
+                  className="w-full h-24 rounded-lg"
+                  resizeMode="cover"
+                />
+              )}
             </View>
           </View>
 

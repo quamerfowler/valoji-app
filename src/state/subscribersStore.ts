@@ -17,7 +17,7 @@ interface SubscribersState {
 interface SubscribersActions {
   getSubscribersByPageId: (pageId: string) => Subscriber[];
   getMessagesByPageId: (pageId: string) => Message[];
-  addSubscriber: (pageId: string, email: string) => Promise<boolean>;
+  addSubscriber: (pageId: string, email: string, name?: string, phone?: string) => Promise<boolean>;
   sendMessage: (pageId: string, data: MessageFormData) => Promise<{ success: boolean; sent?: number; error?: string }>;
   clearError: () => void;
 }
@@ -50,7 +50,7 @@ const useSubscribersStore = create<SubscribersStore>()(
           .sort((a, b) => b.sentAt - a.sentAt);
       },
 
-      addSubscriber: async (pageId: string, email: string) => {
+      addSubscriber: async (pageId: string, email: string, name?: string, phone?: string) => {
         set({ isLoading: true, error: null });
 
         const normalizedEmail = email.toLowerCase().trim();
@@ -76,6 +76,8 @@ const useSubscribersStore = create<SubscribersStore>()(
           pageId,
           email: normalizedEmail,
           createdAt: Date.now(),
+          name: name?.trim() || undefined,
+          phone: phone?.trim() || undefined,
         };
 
         set(state => ({

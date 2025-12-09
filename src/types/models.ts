@@ -13,6 +13,15 @@ export interface Page {
   createdAt: number; // Unix timestamp
   updatedAt: number; // Unix timestamp
   subscriberCount: number;
+  // New optional fields for Good Steward template
+  logoUrl?: string;
+  socialHandle?: string;
+  socialUrl?: string;
+  bottomImageUrl?: string;
+  showLogo?: boolean;
+  showBottomImage?: boolean;
+  collectName?: boolean;
+  collectPhone?: boolean;
 }
 
 export interface Subscriber {
@@ -20,6 +29,8 @@ export interface Subscriber {
   pageId: string;
   email: string;
   createdAt: number; // Unix timestamp
+  name?: string;
+  phone?: string;
 }
 
 export interface Message {
@@ -67,4 +78,5 @@ export type MainStackParamList = {
   PagesList: undefined;
   PageEditor: { pageId?: string };
   SubscribersMessaging: { pageId: string };
+  WaitlistAnalytics: { pageId: string };
 };

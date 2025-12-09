@@ -1,12 +1,20 @@
 # Waitlist Builder
 
-A Linktree-style mobile app for creating waitlist landing pages. Create simple landing pages for your product ideas, collect email subscribers, and send messages to your waitlist.
+A Linktree-style mobile app for creating waitlist landing pages. Create beautiful, customizable landing pages for your product ideas, collect subscriber information, send messages to your waitlist, and track analytics.
 
 ## Features
 
 - **User Authentication**: Sign up and log in with email/password
-- **Create Landing Pages**: Design beautiful waitlist pages with customizable colors
-- **Manage Subscribers**: View all email subscribers for each page
+- **Create Landing Pages**: Design beautiful waitlist pages with customizable branding
+  - Logo and social media integration
+  - Custom colors and button labels
+  - Optional name and phone collection
+  - Bottom promo images
+- **Manage Subscribers**: View all subscribers with their details
+- **Analytics Dashboard**: Track subscriber growth with visual charts
+  - Per-waitlist analytics (today, last 7 days, this month, all time)
+  - Bar chart visualization of subscriber trends
+  - Average signups per day
 - **Send Messages**: Compose and send emails to all subscribers at once
 - **URL Slugs**: Each page gets a unique shareable URL
 
@@ -31,7 +39,8 @@ src/
 │   └── Pages/
 │       ├── PageEditorScreen.tsx
 │       ├── PagesListScreen.tsx
-│       └── SubscribersMessagingScreen.tsx
+│       ├── SubscribersMessagingScreen.tsx
+│       └── WaitlistAnalyticsScreen.tsx
 ├── state/               # Zustand stores with AsyncStorage persistence
 │   ├── authStore.ts
 │   ├── pagesStore.ts
@@ -49,9 +58,12 @@ src/
 - buttonLabel, slug, primaryColor
 - status (draft/published), subscriberCount
 - createdAt, updatedAt
+- **New**: logoUrl, socialHandle, socialUrl, bottomImageUrl
+- **New**: showLogo, showBottomImage, collectName, collectPhone (boolean flags)
 
 ### Subscriber
 - id, pageId, email, createdAt
+- **New**: name (optional), phone (optional)
 
 ### Message
 - id, pageId, subject, body, sentAt, subscriberCount
@@ -61,12 +73,23 @@ src/
 1. **LoginScreen** - Email/password authentication
 2. **SignupScreen** - Create new account
 3. **PagesListScreen** - View all your waitlist pages
-4. **PageEditorScreen** - Create/edit landing pages with live preview
-5. **SubscribersMessagingScreen** - View subscribers and send messages
+4. **PageEditorScreen** - Create/edit landing pages with live preview and branding options
+5. **SubscribersMessagingScreen** - View subscribers, analytics summary, and send messages
+6. **WaitlistAnalyticsScreen** - Detailed analytics with bar chart visualization
 
 ## Current Implementation
 
 This MVP uses local storage (Zustand + AsyncStorage) to demonstrate the full app flow. Data persists on device.
+
+## Template Features
+
+The app now includes a Good Steward-style landing page template with:
+- Optional circular logo at the top
+- Product name and headline/subheadline
+- Customizable form fields (name, phone, email)
+- Social media follow link
+- Bottom promotional image
+- Fully customizable colors
 
 ## Future: Firebase Backend
 
@@ -75,8 +98,9 @@ To make this production-ready with real web landing pages and email sending:
 1. Set up Firebase project with Firestore, Auth, Functions, and Hosting
 2. Deploy Cloud Functions for:
    - `renderLandingPage` - Serves HTML at /p/{slug}
-   - `subscribeToPage` - Handles email submissions
+   - `subscribeToPage` - Handles email submissions (with name/phone support)
    - `sendMessageToWaitlist` - Sends emails via SendGrid
 3. Configure Firebase Hosting rewrites for landing page routes
 4. Set up Firestore security rules for user data isolation
 5. Integrate SendGrid for transactional emails
+
