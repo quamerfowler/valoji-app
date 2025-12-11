@@ -10,6 +10,8 @@ import {
   Switch,
   Image,
   ActivityIndicator,
+  Modal,
+  TextInput,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -49,6 +51,18 @@ const COLOR_PRESETS = [
   "#06B6D4", // Cyan
   "#3B82F6", // Blue
 ];
+
+// Validate HEX color code
+const isValidHexColor = (hex: string): boolean => {
+  const cleanHex = hex.startsWith("#") ? hex.slice(1) : hex;
+  return /^[0-9A-Fa-f]{6}$/.test(cleanHex);
+};
+
+// Normalize HEX color (ensure # prefix and uppercase)
+const normalizeHexColor = (hex: string): string => {
+  const cleanHex = hex.startsWith("#") ? hex.slice(1) : hex;
+  return `#${cleanHex.toUpperCase()}`;
+};
 
 export default function PageEditorScreen({ navigation, route }: PageEditorScreenProps) {
   const insets = useSafeAreaInsets();
@@ -93,6 +107,14 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
   // Image upload states
   const [isUploadingLogo, setIsUploadingLogo] = useState(false);
   const [isUploadingBottomImage, setIsUploadingBottomImage] = useState(false);
+
+  // Custom color picker states
+  const [showColorModal, setShowColorModal] = useState(false);
+  const [customColorInput, setCustomColorInput] = useState("");
+  const [customColorError, setCustomColorError] = useState("");
+
+  // Check if current color is a preset or custom
+  const isCustomColor = !COLOR_PRESETS.includes(formData.primaryColor);
 
   // Helper function to save image locally and return a persistent URI
   const saveImageLocally = async (uri: string, prefix: string): Promise<string | null> => {
@@ -216,6 +238,52 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
 
   // Check if any image upload is in progress
   const isImageUploading = isUploadingLogo || isUploadingBottomImage;
+
+  // Open custom color modal
+  const openColorModal = () => {
+    // Pre-fill with current color if it's custom
+    if (isCustomColor) {
+      setCustomColorInput(formData.primaryColor.replace("#", ""));
+    } else {
+      setCustomColorInput("");
+    }
+    setCustomColorError("");
+    setShowColorModal(true);
+  };
+
+  // Handle HEX input change
+  const handleHexInputChange = (text: string) => {
+    // Remove # if user types it, and limit to 6 characters
+    const cleanText = text.replace("#", "").slice(0, 6).toUpperCase();
+    setCustomColorInput(cleanText);
+    setCustomColorError("");
+  };
+
+  // Apply custom color
+  const applyCustomColor = () => {
+    if (!customColorInput) {
+      setCustomColorError("Please enter a HEX color code.");
+      return;
+    }
+
+    if (!isValidHexColor(customColorInput)) {
+      setCustomColorError("Please enter a valid 6-digit HEX code.");
+      return;
+    }
+
+    const normalizedColor = normalizeHexColor(customColorInput);
+    updateField("primaryColor", normalizedColor);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    setShowColorModal(false);
+  };
+
+  // Get preview color for modal
+  const getPreviewColor = (): string => {
+    if (customColorInput && isValidHexColor(customColorInput)) {
+      return normalizeHexColor(customColorInput);
+    }
+    return formData.primaryColor;
+  };
 
   useEffect(() => {
     if (existingPage) {
@@ -484,7 +552,125 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
                 </Pressable>
               ))}
             </View>
+
+            {/* Custom Color Option */}
+            <Pressable
+              onPress={openColorModal}
+              className="flex-row items-center justify-between mt-3 p-3 bg-neutral-50 rounded-xl active:bg-neutral-100"
+            >
+              <View className="flex-row items-center">
+                <View
+                  className="w-8 h-8 rounded-lg mr-3 items-center justify-center"
+                  style={{
+                    backgroundColor: isCustomColor ? formData.primaryColor : "#E5E7EB",
+                    borderWidth: isCustomColor ? 0 : 1,
+                    borderColor: "#D1D5DB",
+                    borderStyle: "dashed",
+                  }}
+                >
+                  {isCustomColor && (
+                    <Ionicons name="checkmark" size={16} color="#FFFFFF" />
+                  )}
+                </View>
+                <View>
+                  <Text className="text-sm font-medium text-neutral-700">Custom color</Text>
+                  {isCustomColor && (
+                    <Text className="text-xs text-neutral-500">{formData.primaryColor}</Text>
+                  )}
+                </View>
+              </View>
+              <Ionicons name="chevron-forward" size={20} color="#9CA3AF" />
+            </Pressable>
           </View>
+
+          {/* Custom Color Modal */}
+          <Modal
+            visible={showColorModal}
+            transparent
+            animationType="slide"
+            onRequestClose={() => setShowColorModal(false)}
+          >
+            <Pressable
+              className="flex-1 bg-black/50 justify-end"
+              onPress={() => setShowColorModal(false)}
+            >
+              <Pressable
+                className="bg-white rounded-t-3xl p-5"
+                style={{ paddingBottom: insets.bottom + 20 }}
+                onPress={(e) => e.stopPropagation()}
+              >
+                <View className="w-10 h-1 bg-neutral-300 rounded-full self-center mb-4" />
+                <Text className="text-lg font-semibold text-neutral-900 mb-4">
+                  Custom Color
+                </Text>
+
+                {/* HEX Input */}
+                <View className="mb-4">
+                  <Text className="text-sm font-medium text-neutral-700 mb-2">
+                    HEX Code
+                  </Text>
+                  <View className="flex-row items-center bg-neutral-50 border border-neutral-200 rounded-xl overflow-hidden">
+                    <View className="bg-neutral-100 px-3 py-3.5 border-r border-neutral-200">
+                      <Text className="text-base text-neutral-500">#</Text>
+                    </View>
+                    <TextInput
+                      className="flex-1 px-3 py-3.5 text-base text-neutral-900"
+                      placeholder="4287F5"
+                      placeholderTextColor="#9CA3AF"
+                      value={customColorInput}
+                      onChangeText={handleHexInputChange}
+                      autoCapitalize="characters"
+                      maxLength={6}
+                    />
+                    {customColorInput.length > 0 && (
+                      <Pressable
+                        onPress={() => setCustomColorInput("")}
+                        className="px-3"
+                      >
+                        <Ionicons name="close-circle" size={20} color="#9CA3AF" />
+                      </Pressable>
+                    )}
+                  </View>
+                  {customColorError ? (
+                    <Text className="text-sm text-red-500 mt-1">{customColorError}</Text>
+                  ) : null}
+                </View>
+
+                {/* Live Preview */}
+                <View className="mb-5">
+                  <Text className="text-sm font-medium text-neutral-700 mb-2">
+                    Preview
+                  </Text>
+                  <View className="bg-neutral-100 rounded-xl p-4 items-center">
+                    <View
+                      className="py-3 px-6 rounded-lg"
+                      style={{ backgroundColor: getPreviewColor() }}
+                    >
+                      <Text className="text-white font-semibold">
+                        {formData.buttonLabel || "Join Waitlist"}
+                      </Text>
+                    </View>
+                  </View>
+                </View>
+
+                {/* Action Buttons */}
+                <View className="flex-row gap-3">
+                  <Pressable
+                    onPress={() => setShowColorModal(false)}
+                    className="flex-1 py-3.5 bg-neutral-200 rounded-xl items-center active:bg-neutral-300"
+                  >
+                    <Text className="text-neutral-800 font-semibold">Cancel</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={applyCustomColor}
+                    className="flex-1 py-3.5 bg-indigo-600 rounded-xl items-center active:bg-indigo-700"
+                  >
+                    <Text className="text-white font-semibold">Apply</Text>
+                  </Pressable>
+                </View>
+              </Pressable>
+            </Pressable>
+          </Modal>
 
           {/* Branding & Social Fields */}
           <View className="mb-4">
