@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { View, Text, KeyboardAvoidingView, Platform, ScrollView, Pressable } from "react-native";
+import { View, Text, KeyboardAvoidingView, Platform, ScrollView, Pressable, Image } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { AuthStackParamList } from "../../types/models";
@@ -64,9 +64,11 @@ export default function LoginScreen({ navigation }: LoginScreenProps) {
           <View className="flex-1 px-6 pt-16">
             {/* Header */}
             <View className="mb-10">
-              <View className="w-14 h-14 rounded-2xl bg-indigo-600 items-center justify-center mb-6">
-                <Text className="text-white text-2xl font-bold">W</Text>
-              </View>
+              <Image
+                source={require("../../../assets/icon.png")}
+                className="w-14 h-14 rounded-2xl mb-6"
+                resizeMode="cover"
+              />
               <Text className="text-3xl font-bold text-neutral-900 mb-2">
                 Welcome back
               </Text>
