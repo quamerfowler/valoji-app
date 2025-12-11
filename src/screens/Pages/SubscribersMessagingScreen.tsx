@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useMemo, useEffect, useRef } from "react";
+import React, { useState, useCallback, useMemo, useEffect } from "react";
 import {
   View,
   Text,
@@ -9,14 +9,7 @@ import {
   Modal,
   TextInput,
   Keyboard,
-  NativeSyntheticEvent,
-  TextInputSelectionChangeEventData,
 } from "react-native";
-import Animated, {
-  useSharedValue,
-  useAnimatedStyle,
-  withTiming,
-} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { RouteProp } from "@react-navigation/native";
@@ -29,17 +22,11 @@ import usePagesStore from "../../state/pagesStore";
 import useSubscribersStore from "../../state/subscribersStore";
 import useCampaignStore, { MAX_BODY_LENGTH } from "../../state/campaignStore";
 import useAuthStore from "../../state/authStore";
-import TextInputField from "../../components/TextInputField";
 import PrimaryButton from "../../components/PrimaryButton";
 import SubscriberListItem from "../../components/SubscriberListItem";
 import EmptyState from "../../components/EmptyState";
 import Toast from "../../components/Toast";
 import CampaignProgressCard from "../../components/CampaignProgressCard";
-import {
-  applyFormatting,
-  TextSelection,
-  FormatAction,
-} from "../../utils/editorHelpers";
 
 type SubscribersMessagingScreenProps = {
   navigation: NativeStackNavigationProp<MainStackParamList, "SubscribersMessaging">;
@@ -47,19 +34,6 @@ type SubscribersMessagingScreenProps = {
 };
 
 const BASE_URL = "valoji.com";
-
-// Formatting toolbar buttons configuration
-const TOOLBAR_BUTTONS: { key: FormatAction; label: string; fontStyle?: object }[] = [
-  { key: "bold", label: "B", fontStyle: { fontWeight: "700" as const } },
-  { key: "italic", label: "I", fontStyle: { fontStyle: "italic" as const } },
-  { key: "underline", label: "U", fontStyle: { textDecorationLine: "underline" as const } },
-  { key: "h1", label: "H1", fontStyle: { fontWeight: "700" as const, fontSize: 13 } },
-  { key: "h2", label: "H2", fontStyle: { fontWeight: "600" as const, fontSize: 12 } },
-  { key: "bullet", label: "•", fontStyle: { fontSize: 18 } },
-  { key: "numbered", label: "1.", fontStyle: { fontSize: 13 } },
-  { key: "quote", label: '"', fontStyle: { fontSize: 16 } },
-  { key: "link", label: "🔗", fontStyle: { fontSize: 14 } },
-];
 
 export default function SubscribersMessagingScreen({
   navigation,
@@ -102,16 +76,6 @@ export default function SubscribersMessagingScreen({
   const [heroImageUrl, setHeroImageUrl] = useState("");
   const [errors, setErrors] = useState<{ subject?: string; body?: string }>({});
 
-  // Text selection tracking for formatting toolbar
-  const [selection, setSelection] = useState<TextSelection>({ start: 0, end: 0 });
-  const [activeField, setActiveField] = useState<"subject" | "body" | null>(null);
-  const bodyInputRef = useRef<TextInput>(null);
-
-  // Keyboard state
-  const [keyboardVisible, setKeyboardVisible] = useState(false);
-  const [keyboardHeight, setKeyboardHeight] = useState(0);
-  const toolbarOpacity = useSharedValue(0);
-
   // Subscriber search state
   const [subscriberSearchQuery, setSubscriberSearchQuery] = useState("");
 
@@ -129,47 +93,6 @@ export default function SubscribersMessagingScreen({
   const hideToast = useCallback(() => {
     setToast(prev => ({ ...prev, visible: false }));
   }, []);
-
-  // Helper functions for keyboard hide callback
-  const hideKeyboardState = useCallback(() => {
-    setKeyboardVisible(false);
-    setKeyboardHeight(0);
-  }, []);
-
-  // Keyboard listeners
-  useEffect(() => {
-    const showListener = Keyboard.addListener(
-      Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow",
-      (e) => {
-        setKeyboardVisible(true);
-        setKeyboardHeight(e.endCoordinates.height);
-        toolbarOpacity.value = withTiming(1, { duration: 200 });
-      }
-    );
-
-    const hideListener = Keyboard.addListener(
-      Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide",
-      () => {
-        toolbarOpacity.value = withTiming(0, { duration: 150 });
-        // Delay hiding the state to allow animation to complete
-        setTimeout(() => {
-          hideKeyboardState();
-        }, 150);
-      }
-    );
-
-    return () => {
-      showListener.remove();
-      hideListener.remove();
-    };
-  }, [toolbarOpacity, hideKeyboardState]);
-
-  // Animated style for toolbar
-  const toolbarAnimatedStyle = useAnimatedStyle(() => {
-    return {
-      opacity: toolbarOpacity.value,
-    };
-  });
 
   // Re-render periodically to show campaign progress updates
   const [, setUpdateTrigger] = useState(0);
@@ -251,31 +174,6 @@ export default function SubscribersMessagingScreen({
       collectPhone: page.collectPhone || false,
     });
   }, [page, navigation]);
-
-  // Handle formatting button press
-  const handleFormatPress = useCallback((action: FormatAction) => {
-    if (activeField !== "body") return; // Only format body field
-
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-
-    const result = applyFormatting(body, selection, action);
-    setBody(result.newText);
-
-    // Update selection after a small delay to ensure TextInput has updated
-    setTimeout(() => {
-      setSelection(result.newSelection);
-      bodyInputRef.current?.setNativeProps({
-        selection: result.newSelection,
-      });
-    }, 10);
-  }, [activeField, body, selection]);
-
-  const handleSelectionChange = useCallback(
-    (e: NativeSyntheticEvent<TextInputSelectionChangeEventData>) => {
-      setSelection(e.nativeEvent.selection);
-    },
-    []
-  );
 
   // Handle preview email
   const handlePreviewEmail = useCallback(() => {
@@ -639,8 +537,6 @@ export default function SubscribersMessagingScreen({
                     setSubject(v);
                     setErrors(e => ({ ...e, subject: undefined }));
                   }}
-                  onFocus={() => setActiveField("subject")}
-                  onBlur={() => setActiveField(null)}
                 />
                 {errors.subject && (
                   <Text className="text-red-500 text-sm mt-1">{errors.subject}</Text>
@@ -678,7 +574,6 @@ export default function SubscribersMessagingScreen({
                   </Text>
                 </View>
                 <TextInput
-                  ref={bodyInputRef}
                   className="bg-neutral-50 border border-neutral-200 rounded-xl px-4 py-3 text-base text-neutral-900 min-h-[180px]"
                   placeholder="Write your message here... Use {{name}} to personalize with subscriber names."
                   placeholderTextColor="#9CA3AF"
@@ -687,19 +582,12 @@ export default function SubscribersMessagingScreen({
                     setBody(v);
                     setErrors(e => ({ ...e, body: undefined }));
                   }}
-                  onFocus={() => setActiveField("body")}
-                  onBlur={() => setActiveField(null)}
-                  onSelectionChange={handleSelectionChange}
-                  selection={selection}
                   multiline
                   textAlignVertical="top"
                 />
                 {errors.body && (
                   <Text className="text-red-500 text-sm mt-1">{errors.body}</Text>
                 )}
-                <Text className="text-xs text-neutral-500 mt-1.5">
-                  Use the toolbar above keyboard to format: **bold**, _italic_, # headings, lists, and links
-                </Text>
               </View>
 
               {/* Info about batched sending */}
@@ -739,63 +627,6 @@ export default function SubscribersMessagingScreen({
               <View style={{ height: 120 }} />
             </ScrollView>
           </KeyboardAvoidingView>
-
-          {/* Formatting Toolbar - pinned above keyboard */}
-          {keyboardVisible && (
-            <Animated.View
-              style={[
-                {
-                  position: "absolute",
-                  left: 0,
-                  right: 0,
-                  bottom: keyboardHeight,
-                  backgroundColor: "#F3F4F6",
-                  borderTopWidth: 1,
-                  borderTopColor: "#E5E7EB",
-                  paddingVertical: 8,
-                  paddingHorizontal: 12,
-                  zIndex: 100,
-                },
-                toolbarAnimatedStyle,
-              ]}
-            >
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={{ gap: 6 }}
-                keyboardShouldPersistTaps="always"
-              >
-                {TOOLBAR_BUTTONS.map((btn) => (
-                  <Pressable
-                    key={btn.key}
-                    onPress={() => handleFormatPress(btn.key)}
-                    disabled={activeField !== "body"}
-                    style={({ pressed }) => ({
-                      backgroundColor: pressed ? "#D1D5DB" : "#FFFFFF",
-                      paddingHorizontal: 14,
-                      paddingVertical: 8,
-                      borderRadius: 8,
-                      borderWidth: 1,
-                      borderColor: "#D1D5DB",
-                      minWidth: 40,
-                      alignItems: "center",
-                      justifyContent: "center",
-                      opacity: activeField !== "body" ? 0.5 : 1,
-                    })}
-                  >
-                    <Text
-                      style={[
-                        { fontSize: 15, color: "#374151" },
-                        btn.fontStyle,
-                      ]}
-                    >
-                      {btn.label}
-                    </Text>
-                  </Pressable>
-                ))}
-              </ScrollView>
-            </Animated.View>
-          )}
         </View>
       </Modal>
 
