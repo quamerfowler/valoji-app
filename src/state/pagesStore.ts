@@ -35,6 +35,16 @@ const generateSlug = (name: string): string => {
     .trim();
 };
 
+// Generate a short unique public ID for the public URL
+const generatePublicId = (): string => {
+  const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
+  let result = "";
+  for (let i = 0; i < 8; i++) {
+    result += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return result;
+};
+
 const usePagesStore = create<PagesStore>()(
   persist(
     (set, get) => ({
@@ -132,12 +142,16 @@ const usePagesStore = create<PagesStore>()(
           return false;
         }
 
+        // Generate publicId if not already set
+        const publicId = page.publicId || generatePublicId();
+
         set(state => ({
           pages: state.pages.map(p =>
             p.id === pageId
               ? {
                   ...p,
                   status: "published" as const,
+                  publicId,
                   updatedAt: Date.now(),
                 }
               : p

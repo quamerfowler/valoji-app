@@ -599,7 +599,7 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
             </Text>
             <View className="flex-row items-center bg-neutral-50 border border-neutral-200 rounded-xl overflow-hidden">
               <View className="bg-neutral-100 px-3 py-3.5 border-r border-neutral-200">
-                <Text className="text-sm text-neutral-500">yourapp.com/p/</Text>
+                <Text className="text-sm text-neutral-500">valoji.com/w/</Text>
               </View>
               <TextInputField
                 placeholder="my-product"

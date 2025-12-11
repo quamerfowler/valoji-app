@@ -5,7 +5,7 @@ import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { Ionicons } from "@expo/vector-icons";
 import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
-import { MainStackParamList } from "../../types/models";
+import { MainStackParamList, Page } from "../../types/models";
 import useAuthStore from "../../state/authStore";
 import usePagesStore from "../../state/pagesStore";
 import PageListItem from "../../components/PageListItem";
@@ -15,7 +15,7 @@ type PagesListScreenProps = {
   navigation: NativeStackNavigationProp<MainStackParamList, "PagesList">;
 };
 
-const BASE_URL = "yourapp.com";
+const BASE_URL = "valoji.com";
 
 export default function PagesListScreen({ navigation }: PagesListScreenProps) {
   const insets = useSafeAreaInsets();
@@ -44,10 +44,16 @@ export default function PagesListScreen({ navigation }: PagesListScreenProps) {
     });
   }, [userPages, searchQuery]);
 
-  const handleCopyLink = useCallback(async (slug: string) => {
-    const url = `https://${BASE_URL}/p/${slug}`;
-    await Clipboard.setStringAsync(url);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+  const handleCopyLink = useCallback(async (page: Page) => {
+    // Only copy if published with a publicId
+    if (page.publicId) {
+      const url = `https://${BASE_URL}/w/${page.publicId}`;
+      await Clipboard.setStringAsync(url);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    } else {
+      // Draft - still provide feedback but copy placeholder
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    }
   }, []);
 
   const handleLogout = () => {
@@ -154,10 +160,9 @@ export default function PagesListScreen({ navigation }: PagesListScreenProps) {
             <PageListItem
               key={page.id}
               page={page}
-              baseUrl={BASE_URL}
               onPress={() => navigation.navigate("SubscribersMessaging", { pageId: page.id })}
               onEdit={() => navigation.navigate("PageEditor", { pageId: page.id })}
-              onCopyLink={() => handleCopyLink(page.slug)}
+              onCopyLink={() => handleCopyLink(page)}
             />
           ))}
 

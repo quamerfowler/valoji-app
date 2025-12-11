@@ -13,6 +13,7 @@ export interface Page {
   createdAt: number; // Unix timestamp
   updatedAt: number; // Unix timestamp
   subscriberCount: number;
+  publicId?: string; // Generated when published, used in public URL
   // New optional fields for Good Steward template
   logoUrl?: string;
   socialHandle?: string;

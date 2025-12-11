@@ -30,7 +30,7 @@ type SubscribersMessagingScreenProps = {
   route: RouteProp<MainStackParamList, "SubscribersMessaging">;
 };
 
-const BASE_URL = "yourapp.com";
+const BASE_URL = "valoji.com";
 
 export default function SubscribersMessagingScreen({
   navigation,
@@ -61,9 +61,14 @@ export default function SubscribersMessagingScreen({
 
   const handleCopyLink = useCallback(async () => {
     if (!page) return;
-    const url = `https://${BASE_URL}/p/${page.slug}`;
-    await Clipboard.setStringAsync(url);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    // Only copy if published with a publicId
+    if (page.publicId) {
+      const url = `https://${BASE_URL}/w/${page.publicId}`;
+      await Clipboard.setStringAsync(url);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    } else {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    }
   }, [page]);
 
   const handleSendMessage = async () => {

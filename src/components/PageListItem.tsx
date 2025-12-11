@@ -8,7 +8,6 @@ interface PageListItemProps {
   onPress: () => void;
   onEdit: () => void;
   onCopyLink: () => void;
-  baseUrl?: string;
 }
 
 export default function PageListItem({
@@ -16,8 +15,12 @@ export default function PageListItem({
   onPress,
   onEdit,
   onCopyLink,
-  baseUrl = "yourapp.com",
 }: PageListItemProps) {
+  // Get display URL - show publicId if published, placeholder if draft
+  const displayUrl = page.publicId
+    ? `valoji.com/w/${page.publicId}`
+    : "valoji.com/w/[draft-preview]";
+
   const getStatusBadge = () => {
     if (page.status === "published") {
       return (
@@ -46,7 +49,7 @@ export default function PageListItem({
             {page.name}
           </Text>
           <Text className="text-sm text-neutral-500" numberOfLines={1}>
-            {baseUrl}/p/{page.slug}
+            {displayUrl}
           </Text>
         </View>
         {getStatusBadge()}
