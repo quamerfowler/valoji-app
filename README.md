@@ -8,7 +8,7 @@ A Linktree-style mobile app for creating waitlist landing pages. Create beautifu
 - **Create Landing Pages**: Design beautiful waitlist pages with customizable branding
   - Logo upload via image picker (stored locally)
   - Social media integration with tappable links
-  - Custom colors and button labels
+  - **Custom color picker**: Choose from preset colors or use a rainbow color wheel modal with brightness slider and HEX input
   - Optional name and phone collection
   - Bottom promo image upload via image picker
   - **Full-page preview** before publishing
@@ -25,6 +25,7 @@ A Linktree-style mobile app for creating waitlist landing pages. Create beautifu
 ```
 src/
 ├── components/          # Reusable UI components
+│   ├── ColorWheelPicker.tsx  # Custom color wheel picker with gesture support
 │   ├── EmptyState.tsx
 │   ├── PageListItem.tsx
 │   ├── PrimaryButton.tsx

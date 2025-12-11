@@ -20,11 +20,14 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import * as ImagePicker from "expo-image-picker";
 import * as FileSystem from "expo-file-system";
+import Slider from "@react-native-community/slider";
+import Svg, { Defs, LinearGradient, Stop, Circle } from "react-native-svg";
 import { MainStackParamList, PageFormData } from "../../types/models";
 import useAuthStore from "../../state/authStore";
 import usePagesStore from "../../state/pagesStore";
 import TextInputField from "../../components/TextInputField";
 import PrimaryButton from "../../components/PrimaryButton";
+import ColorWheelPicker from "../../components/ColorWheelPicker";
 
 type PageEditorScreenProps = {
   navigation: NativeStackNavigationProp<MainStackParamList, "PageEditor">;
@@ -62,6 +65,56 @@ const isValidHexColor = (hex: string): boolean => {
 const normalizeHexColor = (hex: string): string => {
   const cleanHex = hex.startsWith("#") ? hex.slice(1) : hex;
   return `#${cleanHex.toUpperCase()}`;
+};
+
+// Convert HSL to HEX
+const hslToHex = (h: number, s: number, l: number): string => {
+  const sNorm = s / 100;
+  const lNorm = l / 100;
+  const c = (1 - Math.abs(2 * lNorm - 1)) * sNorm;
+  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+  const m = lNorm - c / 2;
+
+  let r = 0, g = 0, b = 0;
+  if (h >= 0 && h < 60) { r = c; g = x; b = 0; }
+  else if (h >= 60 && h < 120) { r = x; g = c; b = 0; }
+  else if (h >= 120 && h < 180) { r = 0; g = c; b = x; }
+  else if (h >= 180 && h < 240) { r = 0; g = x; b = c; }
+  else if (h >= 240 && h < 300) { r = x; g = 0; b = c; }
+  else { r = c; g = 0; b = x; }
+
+  const toHex = (n: number) => {
+    const hex = Math.round((n + m) * 255).toString(16);
+    return hex.length === 1 ? "0" + hex : hex;
+  };
+
+  return `#${toHex(r)}${toHex(g)}${toHex(b)}`.toUpperCase();
+};
+
+// Convert HEX to HSL
+const hexToHsl = (hex: string): { h: number; s: number; l: number } => {
+  const cleanHex = hex.startsWith("#") ? hex.slice(1) : hex;
+  const r = parseInt(cleanHex.slice(0, 2), 16) / 255;
+  const g = parseInt(cleanHex.slice(2, 4), 16) / 255;
+  const b = parseInt(cleanHex.slice(4, 6), 16) / 255;
+
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  let h = 0;
+  let s = 0;
+  const l = (max + min) / 2;
+
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    switch (max) {
+      case r: h = ((g - b) / d + (g < b ? 6 : 0)) * 60; break;
+      case g: h = ((b - r) / d + 2) * 60; break;
+      case b: h = ((r - g) / d + 4) * 60; break;
+    }
+  }
+
+  return { h, s: s * 100, l: l * 100 };
 };
 
 export default function PageEditorScreen({ navigation, route }: PageEditorScreenProps) {
@@ -112,6 +165,9 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
   const [showColorModal, setShowColorModal] = useState(false);
   const [customColorInput, setCustomColorInput] = useState("");
   const [customColorError, setCustomColorError] = useState("");
+  const [colorHue, setColorHue] = useState(240);
+  const [colorSaturation, setColorSaturation] = useState(1);
+  const [colorBrightness, setColorBrightness] = useState(50);
 
   // Check if current color is a preset or custom
   const isCustomColor = !COLOR_PRESETS.includes(formData.primaryColor);
@@ -241,14 +297,32 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
 
   // Open custom color modal
   const openColorModal = () => {
-    // Pre-fill with current color if it's custom
-    if (isCustomColor) {
-      setCustomColorInput(formData.primaryColor.replace("#", ""));
-    } else {
-      setCustomColorInput("");
-    }
+    // Pre-fill with current color if it's custom, or default to indigo
+    const colorToUse = isCustomColor ? formData.primaryColor : "#6366F1";
+    const hsl = hexToHsl(colorToUse);
+    setColorHue(hsl.h);
+    setColorSaturation(hsl.s / 100); // Convert to 0-1 range
+    setColorBrightness(hsl.l);
+    setCustomColorInput(colorToUse.replace("#", ""));
     setCustomColorError("");
     setShowColorModal(true);
+  };
+
+  // Handle color wheel change
+  const handleColorWheelChange = (hue: number, saturation: number) => {
+    setColorHue(hue);
+    setColorSaturation(saturation);
+    const newHex = hslToHex(hue, saturation * 100, colorBrightness);
+    setCustomColorInput(newHex.replace("#", ""));
+    setCustomColorError("");
+  };
+
+  // Handle brightness slider change
+  const handleBrightnessChange = (brightness: number) => {
+    setColorBrightness(brightness);
+    const newHex = hslToHex(colorHue, colorSaturation * 100, brightness);
+    setCustomColorInput(newHex.replace("#", ""));
+    setCustomColorError("");
   };
 
   // Handle HEX input change
@@ -257,6 +331,14 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
     const cleanText = text.replace("#", "").slice(0, 6).toUpperCase();
     setCustomColorInput(cleanText);
     setCustomColorError("");
+
+    // If valid hex, update color wheel and brightness
+    if (isValidHexColor(cleanText)) {
+      const hsl = hexToHsl(cleanText);
+      setColorHue(hsl.h);
+      setColorSaturation(hsl.s / 100);
+      setColorBrightness(hsl.l);
+    }
   };
 
   // Apply custom color
@@ -542,7 +624,10 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
               {COLOR_PRESETS.map((color) => (
                 <Pressable
                   key={color}
-                  onPress={() => updateField("primaryColor", color)}
+                  onPress={() => {
+                    updateField("primaryColor", color);
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  }}
                   className="w-10 h-10 rounded-full items-center justify-center"
                   style={{ backgroundColor: color }}
                 >
@@ -551,36 +636,44 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
                   )}
                 </Pressable>
               ))}
-            </View>
 
-            {/* Custom Color Option */}
-            <Pressable
-              onPress={openColorModal}
-              className="flex-row items-center justify-between mt-3 p-3 bg-neutral-50 rounded-xl active:bg-neutral-100"
-            >
-              <View className="flex-row items-center">
-                <View
-                  className="w-8 h-8 rounded-lg mr-3 items-center justify-center"
-                  style={{
-                    backgroundColor: isCustomColor ? formData.primaryColor : "#E5E7EB",
-                    borderWidth: isCustomColor ? 0 : 1,
-                    borderColor: "#D1D5DB",
-                    borderStyle: "dashed",
-                  }}
-                >
-                  {isCustomColor && (
-                    <Ionicons name="checkmark" size={16} color="#FFFFFF" />
-                  )}
-                </View>
-                <View>
-                  <Text className="text-sm font-medium text-neutral-700">Custom color</Text>
-                  {isCustomColor && (
-                    <Text className="text-xs text-neutral-500">{formData.primaryColor}</Text>
-                  )}
-                </View>
-              </View>
-              <Ionicons name="chevron-forward" size={20} color="#9CA3AF" />
-            </Pressable>
+              {/* Rainbow Custom Color Circle */}
+              <Pressable
+                onPress={openColorModal}
+                className="w-10 h-10 rounded-full items-center justify-center overflow-hidden"
+                style={{
+                  borderWidth: isCustomColor ? 3 : 0,
+                  borderColor: isCustomColor ? "#374151" : "transparent",
+                }}
+              >
+                <Svg width={40} height={40} viewBox="0 0 40 40">
+                  <Defs>
+                    <LinearGradient id="rainbow1" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <Stop offset="0%" stopColor="#FF0000" />
+                      <Stop offset="17%" stopColor="#FF8000" />
+                      <Stop offset="33%" stopColor="#FFFF00" />
+                      <Stop offset="50%" stopColor="#00FF00" />
+                      <Stop offset="67%" stopColor="#0080FF" />
+                      <Stop offset="83%" stopColor="#8000FF" />
+                      <Stop offset="100%" stopColor="#FF0080" />
+                    </LinearGradient>
+                    <LinearGradient id="rainbow2" x1="0%" y1="0%" x2="0%" y2="100%">
+                      <Stop offset="0%" stopColor="transparent" stopOpacity="0" />
+                      <Stop offset="50%" stopColor="white" stopOpacity="0.3" />
+                      <Stop offset="100%" stopColor="transparent" stopOpacity="0" />
+                    </LinearGradient>
+                  </Defs>
+                  <Circle cx="20" cy="20" r="20" fill="url(#rainbow1)" />
+                  <Circle cx="20" cy="20" r="20" fill="url(#rainbow2)" />
+                </Svg>
+                {isCustomColor && (
+                  <View
+                    className="absolute w-5 h-5 rounded-full border-2 border-white"
+                    style={{ backgroundColor: formData.primaryColor }}
+                  />
+                )}
+              </Pressable>
+            </View>
           </View>
 
           {/* Custom Color Modal */}
@@ -595,79 +688,132 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
               onPress={() => setShowColorModal(false)}
             >
               <Pressable
-                className="bg-white rounded-t-3xl p-5"
+                className="bg-white rounded-t-3xl"
                 style={{ paddingBottom: insets.bottom + 20 }}
                 onPress={(e) => e.stopPropagation()}
               >
-                <View className="w-10 h-1 bg-neutral-300 rounded-full self-center mb-4" />
-                <Text className="text-lg font-semibold text-neutral-900 mb-4">
-                  Custom Color
-                </Text>
-
-                {/* HEX Input */}
-                <View className="mb-4">
-                  <Text className="text-sm font-medium text-neutral-700 mb-2">
-                    HEX Code
-                  </Text>
-                  <View className="flex-row items-center bg-neutral-50 border border-neutral-200 rounded-xl overflow-hidden">
-                    <View className="bg-neutral-100 px-3 py-3.5 border-r border-neutral-200">
-                      <Text className="text-base text-neutral-500">#</Text>
-                    </View>
-                    <TextInput
-                      className="flex-1 px-3 py-3.5 text-base text-neutral-900"
-                      placeholder="4287F5"
-                      placeholderTextColor="#9CA3AF"
-                      value={customColorInput}
-                      onChangeText={handleHexInputChange}
-                      autoCapitalize="characters"
-                      maxLength={6}
-                    />
-                    {customColorInput.length > 0 && (
-                      <Pressable
-                        onPress={() => setCustomColorInput("")}
-                        className="px-3"
-                      >
-                        <Ionicons name="close-circle" size={20} color="#9CA3AF" />
-                      </Pressable>
-                    )}
-                  </View>
-                  {customColorError ? (
-                    <Text className="text-sm text-red-500 mt-1">{customColorError}</Text>
-                  ) : null}
-                </View>
-
-                {/* Live Preview */}
-                <View className="mb-5">
-                  <Text className="text-sm font-medium text-neutral-700 mb-2">
-                    Preview
-                  </Text>
-                  <View className="bg-neutral-100 rounded-xl p-4 items-center">
-                    <View
-                      className="py-3 px-6 rounded-lg"
-                      style={{ backgroundColor: getPreviewColor() }}
-                    >
-                      <Text className="text-white font-semibold">
-                        {formData.buttonLabel || "Join Waitlist"}
-                      </Text>
-                    </View>
-                  </View>
-                </View>
-
-                {/* Action Buttons */}
-                <View className="flex-row gap-3">
+                {/* Modal Header */}
+                <View className="flex-row items-center justify-between px-5 pt-4 pb-3 border-b border-neutral-100">
                   <Pressable
                     onPress={() => setShowColorModal(false)}
-                    className="flex-1 py-3.5 bg-neutral-200 rounded-xl items-center active:bg-neutral-300"
+                    className="py-1"
                   >
-                    <Text className="text-neutral-800 font-semibold">Cancel</Text>
+                    <Text className="text-base text-neutral-600">Cancel</Text>
                   </Pressable>
+                  <Text className="text-lg font-semibold text-neutral-900">
+                    Custom Button Color
+                  </Text>
                   <Pressable
                     onPress={applyCustomColor}
-                    className="flex-1 py-3.5 bg-indigo-600 rounded-xl items-center active:bg-indigo-700"
+                    className="py-1"
                   >
-                    <Text className="text-white font-semibold">Apply</Text>
+                    <Text className="text-base font-semibold text-indigo-600">Apply</Text>
                   </Pressable>
                 </View>
+
+                <ScrollView
+                  className="px-5"
+                  showsVerticalScrollIndicator={false}
+                  contentContainerStyle={{ paddingTop: 20, paddingBottom: 20 }}
+                >
+                  {/* Color Wheel */}
+                  <View className="items-center mb-6">
+                    <ColorWheelPicker
+                      size={220}
+                      hue={colorHue}
+                      saturation={colorSaturation}
+                      onColorChange={handleColorWheelChange}
+                    />
+                  </View>
+
+                  {/* Brightness Slider */}
+                  <View className="mb-6">
+                    <Text className="text-sm font-medium text-neutral-700 mb-3">
+                      Brightness
+                    </Text>
+                    <View className="flex-row items-center">
+                      <View className="w-5 h-5 rounded-full bg-neutral-900 mr-3" />
+                      <View className="flex-1">
+                        <Slider
+                          minimumValue={10}
+                          maximumValue={90}
+                          value={colorBrightness}
+                          onValueChange={handleBrightnessChange}
+                          minimumTrackTintColor="#6366F1"
+                          maximumTrackTintColor="#E5E7EB"
+                          thumbTintColor="#6366F1"
+                        />
+                      </View>
+                      <View className="w-5 h-5 rounded-full bg-white border border-neutral-300 ml-3" />
+                    </View>
+                  </View>
+
+                  {/* Color Preview + HEX Input */}
+                  <View className="mb-4">
+                    <Text className="text-sm font-medium text-neutral-700 mb-2">
+                      HEX
+                    </Text>
+                    <View className="flex-row items-center">
+                      {/* Color Preview Swatch */}
+                      <View
+                        className="w-12 h-12 rounded-lg mr-3"
+                        style={{ backgroundColor: getPreviewColor() }}
+                      />
+
+                      {/* HEX Input */}
+                      <View className="flex-1 flex-row items-center bg-neutral-50 border border-neutral-200 rounded-xl overflow-hidden">
+                        <View className="bg-neutral-100 px-3 py-3.5 border-r border-neutral-200">
+                          <Text className="text-base text-neutral-500">#</Text>
+                        </View>
+                        <TextInput
+                          className="flex-1 px-3 py-3.5 text-base text-neutral-900"
+                          placeholder="4287F5"
+                          placeholderTextColor="#9CA3AF"
+                          value={customColorInput}
+                          onChangeText={handleHexInputChange}
+                          autoCapitalize="characters"
+                          maxLength={6}
+                        />
+                        {customColorInput.length > 0 && (
+                          <Pressable
+                            onPress={() => {
+                              setCustomColorInput("");
+                              setColorHue(240);
+                              setColorSaturation(1);
+                              setColorBrightness(50);
+                            }}
+                            className="px-3"
+                          >
+                            <Ionicons name="close-circle" size={20} color="#9CA3AF" />
+                          </Pressable>
+                        )}
+                      </View>
+                    </View>
+                    {customColorError ? (
+                      <Text className="text-sm text-red-500 mt-2">{customColorError}</Text>
+                    ) : null}
+                    <Text className="text-xs text-neutral-500 mt-2">
+                      Tip: Paste your brand HEX code here to match your branding.
+                    </Text>
+                  </View>
+
+                  {/* Live Button Preview */}
+                  <View className="mb-2">
+                    <Text className="text-sm font-medium text-neutral-700 mb-2">
+                      Preview
+                    </Text>
+                    <View className="bg-neutral-100 rounded-xl p-4 items-center">
+                      <View
+                        className="py-3 px-6 rounded-lg"
+                        style={{ backgroundColor: getPreviewColor() }}
+                      >
+                        <Text className="text-white font-semibold">
+                          {formData.buttonLabel || "Join Waitlist"}
+                        </Text>
+                      </View>
+                    </View>
+                  </View>
+                </ScrollView>
               </Pressable>
             </Pressable>
           </Modal>
