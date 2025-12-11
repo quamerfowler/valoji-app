@@ -9,6 +9,8 @@
  */
 
 import { EmailSendResult, EmailProviderConfig, CampaignRecipient } from "../types/models";
+import { generateEmailHtml } from "../utils/markdownToHtml";
+import { markdownToText, personalizeText } from "../utils/markdownToText";
 
 /**
  * Email content structure
@@ -17,7 +19,10 @@ export interface EmailContent {
   to: string;
   toName?: string;
   subject: string;
-  body: string;
+  body: string; // Markdown-style body
+  htmlBody?: string; // Pre-rendered HTML (optional)
+  textBody?: string; // Pre-rendered plain text (optional)
+  heroImageUrl?: string;
   replyTo?: string;
   fromDisplayName?: string;
 }
@@ -105,13 +110,19 @@ export class MockEmailProvider implements IEmailProvider {
       };
     }
 
+    // Generate HTML and text if not provided
+    const htmlBody = content.htmlBody || generateEmailHtml(content.subject, content.body, content.heroImageUrl);
+    const textBody = content.textBody || markdownToText(content.body);
+
     // Log the email that would be sent (for debugging)
     console.log(`[MockEmailProvider] Email sent:
       To: ${content.toName ? `${content.toName} <${content.to}>` : content.to}
       From: ${content.fromDisplayName || this.config.fromName} <${this.config.fromAddress}>
       Reply-To: ${content.replyTo || "none"}
       Subject: ${content.subject}
-      Body length: ${content.body.length} chars
+      Hero Image: ${content.heroImageUrl || "none"}
+      HTML length: ${htmlBody.length} chars
+      Text length: ${textBody.length} chars
     `);
 
     return {
@@ -140,7 +151,8 @@ export class MockEmailProvider implements IEmailProvider {
 /**
  * SendGrid Email Provider (Production-ready template)
  *
- * Uncomment and configure when ready to use SendGrid
+ * Sends HTML emails with plain text fallback via SendGrid API.
+ * Uncomment and configure when ready to use SendGrid.
  */
 // export class SendGridEmailProvider implements IEmailProvider {
 //   private apiKey: string;
@@ -163,6 +175,10 @@ export class MockEmailProvider implements IEmailProvider {
 //     }
 //
 //     try {
+//       // Generate HTML and plain text from markdown body
+//       const htmlBody = content.htmlBody || generateEmailHtml(content.subject, content.body, content.heroImageUrl);
+//       const textBody = content.textBody || markdownToText(content.body);
+//
 //       const response = await fetch("https://api.sendgrid.com/v3/mail/send", {
 //         method: "POST",
 //         headers: {
@@ -179,10 +195,16 @@ export class MockEmailProvider implements IEmailProvider {
 //           },
 //           reply_to: content.replyTo ? { email: content.replyTo } : undefined,
 //           subject: content.subject,
-//           content: [{
-//             type: "text/plain",
-//             value: content.body,
-//           }],
+//           content: [
+//             {
+//               type: "text/plain",
+//               value: textBody,
+//             },
+//             {
+//               type: "text/html",
+//               value: htmlBody,
+//             },
+//           ],
 //         }),
 //       });
 //
@@ -257,6 +279,7 @@ export function personalizeEmailBody(
 
 /**
  * Build email content for a campaign recipient
+ * Now supports markdown-style body and hero images
  */
 export function buildEmailContent(
   recipient: CampaignRecipient,
@@ -265,21 +288,24 @@ export function buildEmailContent(
   options: {
     replyTo?: string;
     fromDisplayName?: string;
+    heroImageUrl?: string;
   } = {}
 ): EmailContent {
+  // Personalize the markdown body
   const personalizedBody = personalizeEmailBody(bodyTemplate, recipient);
 
-  // Add footer
-  const bodyWithFooter = `${personalizedBody}
-
----
-Sent via Valoji`;
+  // Generate HTML and text versions
+  const htmlBody = generateEmailHtml(subject, personalizedBody, options.heroImageUrl);
+  const textBody = markdownToText(personalizedBody) + "\n\n---\nSent via Valoji";
 
   return {
     to: recipient.email,
     toName: recipient.name,
     subject,
-    body: bodyWithFooter,
+    body: personalizedBody,
+    htmlBody,
+    textBody,
+    heroImageUrl: options.heroImageUrl,
     replyTo: options.replyTo,
     fromDisplayName: options.fromDisplayName,
   };

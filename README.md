@@ -17,7 +17,11 @@ A Linktree-style mobile app for creating waitlist landing pages. Create beautifu
   - Per-waitlist analytics (today, last 7 days, this month, all time)
   - Bar chart visualization of subscriber trends
   - Average signups per day
-- **Email Campaigns**: Send broadcast emails to all subscribers with batched delivery
+- **Email Campaigns**: Send rich-text broadcast emails to all subscribers with batched delivery
+  - **Rich text editor** with formatting toolbar (bold, italic, underline, headings, lists, quotes, links)
+  - **HTML email output** styled like Substack newsletters
+  - **Hero image support** for visual email headers
+  - **Live email preview** before sending
   - One-click "Send to All" creates a queued campaign
   - Background worker processes batches of 50 recipients
   - Real-time progress tracking with animated progress bar
@@ -52,6 +56,7 @@ src/
 │       ├── PagesListScreen.tsx
 │       ├── SubscribersMessagingScreen.tsx
 │       ├── WaitlistAnalyticsScreen.tsx
+│       ├── EmailPreviewScreen.tsx    # HTML email preview with WebView
 │       └── PageFullPreviewScreen.tsx
 ├── state/               # Zustand stores with AsyncStorage persistence
 │   ├── authStore.ts
@@ -63,7 +68,10 @@ src/
 ├── types/
 │   └── models.ts        # TypeScript interfaces
 └── utils/
-    └── cn.ts            # Tailwind class merge utility
+    ├── cn.ts            # Tailwind class merge utility
+    ├── editorHelpers.ts     # Rich text editor formatting utilities
+    ├── markdownToHtml.ts    # Markdown to HTML email converter
+    └── markdownToText.ts    # Markdown to plain text converter
 ```
 
 ## Data Models
@@ -94,7 +102,8 @@ src/
 
 ### Campaign (NEW)
 - id, ownerId, waitlistId
-- subject, body (up to 8,000 chars)
+- subject, body (markdown-style, up to 8,000 chars)
+- **heroImageUrl** (optional, appears at top of email)
 - status: queued | sending | completed | failed | canceled
 - totalRecipients, sentCount, failedCount
 - batchSize (default: 50)
@@ -117,8 +126,9 @@ src/
 3. **PagesListScreen** - View all your waitlist pages
 4. **PageEditorScreen** - Create/edit landing pages with live preview and branding options
 5. **PageFullPreviewScreen** - Full-page preview of landing page with current form values (unsaved changes included)
-6. **SubscribersMessagingScreen** - View subscribers, analytics summary, and send messages
-7. **WaitlistAnalyticsScreen** - Detailed analytics with bar chart visualization
+6. **SubscribersMessagingScreen** - View subscribers, analytics summary, and send messages with rich text editor
+7. **EmailPreviewScreen** - Preview HTML email before sending (WebView)
+8. **WaitlistAnalyticsScreen** - Detailed analytics with bar chart visualization
 
 ## Current Implementation
 
@@ -196,5 +206,35 @@ EMAIL_PROVIDER_API_KEY=your-sendgrid-api-key
 
 ### Personalization
 Use `{{name}}` in message body to insert subscriber names.
+
+## Rich Text Email Editor
+
+The compose message screen includes a Gmail-style formatting toolbar:
+
+### Supported Formatting
+- **Bold** (`**text**`)
+- *Italic* (`_text_`)
+- <u>Underline</u> (`<u>text</u>`)
+- # Heading 1 (`# text`)
+- ## Heading 2 (`## text`)
+- Bullet lists (`- item`)
+- Numbered lists (`1. item`)
+- Block quotes (`> text`)
+- Links (`[text](url)`)
+
+### Toolbar Behavior
+- Appears above keyboard when typing (subject or message)
+- Only applies formatting to the message field
+- Haptic feedback on button press
+- Selection-aware formatting (wraps selected text)
+
+### Email Output
+- **HTML version**: Styled like Substack newsletters (clean typography, proper spacing)
+- **Plain text fallback**: Markdown stripped for email clients that don't support HTML
+- **Hero image**: Optional full-width image at top of email
+- **Footer**: "Sent via Valoji" link
+
+### Preview
+Tap "Preview email" to see exactly how the formatted email will appear in Gmail/Outlook.
 
 

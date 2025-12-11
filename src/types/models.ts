@@ -93,7 +93,8 @@ export interface Campaign {
   ownerId: string;
   waitlistId: string;
   subject: string;
-  body: string;
+  body: string; // Now contains markdown-style content
+  heroImageUrl?: string; // Optional hero image at top of email
   createdAt: number;
   createdBy: string;
   status: CampaignStatus;
@@ -132,7 +133,8 @@ export interface CreateCampaignInput {
   waitlistId: string;
   ownerId: string;
   subject: string;
-  body: string;
+  body: string; // Markdown-style content
+  heroImageUrl?: string; // Optional hero image URL
   replyToEmail?: string;
   fromDisplayName?: string;
 }
@@ -181,6 +183,11 @@ export type MainStackParamList = {
   PageEditor: { pageId?: string };
   SubscribersMessaging: { pageId: string };
   WaitlistAnalytics: { pageId: string };
+  EmailPreview: {
+    subject: string;
+    bodyMarkdown: string;
+    heroImageUrl?: string;
+  };
   PageFullPreview: {
     name: string;
     headline: string;

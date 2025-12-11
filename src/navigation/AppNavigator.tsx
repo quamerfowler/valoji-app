@@ -7,6 +7,7 @@ import PageEditorScreen from "../screens/Pages/PageEditorScreen";
 import SubscribersMessagingScreen from "../screens/Pages/SubscribersMessagingScreen";
 import WaitlistAnalyticsScreen from "../screens/Pages/WaitlistAnalyticsScreen";
 import PageFullPreviewScreen from "../screens/Pages/PageFullPreviewScreen";
+import EmailPreviewScreen from "../screens/Pages/EmailPreviewScreen";
 
 const Stack = createNativeStackNavigator<MainStackParamList>();
 
@@ -33,6 +34,14 @@ export default function AppNavigator() {
       <Stack.Screen
         name="WaitlistAnalytics"
         component={WaitlistAnalyticsScreen}
+      />
+      <Stack.Screen
+        name="EmailPreview"
+        component={EmailPreviewScreen}
+        options={{
+          animation: "slide_from_bottom",
+          presentation: "modal",
+        }}
       />
       <Stack.Screen
         name="PageFullPreview"

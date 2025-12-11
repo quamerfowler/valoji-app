@@ -188,6 +188,7 @@ const useCampaignStore = create<CampaignStore>()(
           waitlistId: input.waitlistId,
           subject: input.subject.trim(),
           body: input.body.trim(),
+          heroImageUrl: input.heroImageUrl,
           createdAt: now,
           createdBy: input.ownerId,
           status: "queued",
@@ -364,6 +365,7 @@ const useCampaignStore = create<CampaignStore>()(
               buildEmailContent(recipient, campaign.subject, campaign.body, {
                 replyTo: campaign.replyToEmail,
                 fromDisplayName: campaign.fromDisplayName,
+                heroImageUrl: campaign.heroImageUrl,
               })
             );
 
