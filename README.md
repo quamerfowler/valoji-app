@@ -6,10 +6,11 @@ A Linktree-style mobile app for creating waitlist landing pages. Create beautifu
 
 - **User Authentication**: Sign up and log in with email/password
 - **Create Landing Pages**: Design beautiful waitlist pages with customizable branding
-  - Logo and social media integration
+  - Logo upload via image picker (stored locally)
+  - Social media integration with tappable links
   - Custom colors and button labels
   - Optional name and phone collection
-  - Bottom promo images
+  - Bottom promo image upload via image picker
   - **Full-page preview** before publishing
 - **Manage Subscribers**: View all subscribers with their details
 - **Analytics Dashboard**: Track subscriber growth with visual charts
@@ -87,12 +88,19 @@ This MVP uses local storage (Zustand + AsyncStorage) to demonstrate the full app
 ## Template Features
 
 The app now includes a Good Steward-style landing page template with:
-- Optional circular logo at the top
+- Optional circular logo at the top (uploaded via image picker)
 - Product name and headline/subheadline
 - Customizable form fields (name, phone, email)
-- Social media follow link
-- Bottom promotional image
+- Social media follow link (tappable to open URL in browser)
+- Bottom promotional image (uploaded via image picker)
 - Fully customizable colors
+
+## Image Storage
+
+Images for logos and bottom promo images are:
+- Selected via the native image picker
+- Stored locally in the app's document directory
+- Persisted with the waitlist data in AsyncStorage
 
 ## Future: Firebase Backend
 

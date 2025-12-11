@@ -1,5 +1,5 @@
 import React from "react";
-import { View, Text, ScrollView, Pressable, Image, TextInput } from "react-native";
+import { View, Text, ScrollView, Pressable, Image, TextInput, Linking } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { RouteProp } from "@react-navigation/native";
@@ -139,11 +139,26 @@ export default function PageFullPreviewScreen({
           </View>
 
           {/* Social Follow Section */}
-          {socialHandle && socialUrl && (
+          {socialHandle && (
             <View className="mb-4">
               <Text className="text-sm text-center text-neutral-600">
                 Follow{" "}
-                <Text className="text-indigo-600 font-medium">{socialHandle}</Text>
+                {socialUrl ? (
+                  <Text
+                    className="text-indigo-600 font-medium"
+                    onPress={() => {
+                      if (socialUrl) {
+                        Linking.openURL(socialUrl).catch(() => {
+                          // Silently fail if URL cannot be opened
+                        });
+                      }
+                    }}
+                  >
+                    {socialHandle}
+                  </Text>
+                ) : (
+                  <Text className="text-indigo-600 font-medium">{socialHandle}</Text>
+                )}
                 {" "}for updates
               </Text>
             </View>

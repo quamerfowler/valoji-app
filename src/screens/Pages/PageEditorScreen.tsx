@@ -9,12 +9,15 @@ import {
   Pressable,
   Switch,
   Image,
+  ActivityIndicator,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { RouteProp } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
+import * as ImagePicker from "expo-image-picker";
+import * as FileSystem from "expo-file-system";
 import { MainStackParamList, PageFormData } from "../../types/models";
 import useAuthStore from "../../state/authStore";
 import usePagesStore from "../../state/pagesStore";
@@ -86,6 +89,133 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
 
   const [errors, setErrors] = useState<Partial<PageFormData>>({});
   const [autoSlug, setAutoSlug] = useState(true);
+
+  // Image upload states
+  const [isUploadingLogo, setIsUploadingLogo] = useState(false);
+  const [isUploadingBottomImage, setIsUploadingBottomImage] = useState(false);
+
+  // Helper function to save image locally and return a persistent URI
+  const saveImageLocally = async (uri: string, prefix: string): Promise<string | null> => {
+    try {
+      const timestamp = Date.now();
+      const fileExtension = uri.split(".").pop() || "jpg";
+      const fileName = `${prefix}-${timestamp}.${fileExtension}`;
+      const directory = `${FileSystem.documentDirectory}images/`;
+
+      // Ensure directory exists
+      const dirInfo = await FileSystem.getInfoAsync(directory);
+      if (!dirInfo.exists) {
+        await FileSystem.makeDirectoryAsync(directory, { intermediates: true });
+      }
+
+      const localUri = `${directory}${fileName}`;
+      await FileSystem.copyAsync({ from: uri, to: localUri });
+
+      return localUri;
+    } catch (error) {
+      console.error("Error saving image locally:", error);
+      return null;
+    }
+  };
+
+  // Pick and upload logo image
+  const handlePickLogo = async () => {
+    try {
+      const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
+
+      if (!permissionResult.granted) {
+        Alert.alert("Permission Required", "Please allow access to your photo library to upload images.");
+        return;
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.8,
+      });
+
+      if (!result.canceled && result.assets[0]) {
+        setIsUploadingLogo(true);
+        const savedUri = await saveImageLocally(result.assets[0].uri, "logo");
+        if (savedUri) {
+          setLogoUrl(savedUri);
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        } else {
+          Alert.alert("Error", "There was a problem uploading your image. Please try again.");
+        }
+        setIsUploadingLogo(false);
+      }
+    } catch (error) {
+      console.error("Error picking logo:", error);
+      Alert.alert("Error", "There was a problem uploading your image. Please try again.");
+      setIsUploadingLogo(false);
+    }
+  };
+
+  // Remove logo image
+  const handleRemoveLogo = async () => {
+    if (logoUrl && logoUrl.startsWith(FileSystem.documentDirectory || "")) {
+      try {
+        await FileSystem.deleteAsync(logoUrl, { idempotent: true });
+      } catch (error) {
+        console.error("Error deleting logo file:", error);
+      }
+    }
+    setLogoUrl("");
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  };
+
+  // Pick and upload bottom promo image
+  const handlePickBottomImage = async () => {
+    try {
+      const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
+
+      if (!permissionResult.granted) {
+        Alert.alert("Permission Required", "Please allow access to your photo library to upload images.");
+        return;
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: true,
+        aspect: [16, 9],
+        quality: 0.8,
+      });
+
+      if (!result.canceled && result.assets[0]) {
+        setIsUploadingBottomImage(true);
+        const savedUri = await saveImageLocally(result.assets[0].uri, "bottom");
+        if (savedUri) {
+          setBottomImageUrl(savedUri);
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        } else {
+          Alert.alert("Error", "There was a problem uploading your image. Please try again.");
+        }
+        setIsUploadingBottomImage(false);
+      }
+    } catch (error) {
+      console.error("Error picking bottom image:", error);
+      Alert.alert("Error", "There was a problem uploading your image. Please try again.");
+      setIsUploadingBottomImage(false);
+    }
+  };
+
+  // Remove bottom image
+  const handleRemoveBottomImage = async () => {
+    if (bottomImageUrl && bottomImageUrl.startsWith(FileSystem.documentDirectory || "")) {
+      try {
+        await FileSystem.deleteAsync(bottomImageUrl, { idempotent: true });
+      } catch (error) {
+        console.error("Error deleting bottom image file:", error);
+      }
+    }
+    setBottomImageUrl("");
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  };
+
+  // Check if any image upload is in progress
+  const isImageUploading = isUploadingLogo || isUploadingBottomImage;
 
   useEffect(() => {
     if (existingPage) {
@@ -362,14 +492,99 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
               Branding & Social
             </Text>
 
-            {/* Logo URL */}
-            <TextInputField
-              label="Logo URL (optional)"
-              placeholder="https://example.com/logo.png"
-              value={logoUrl}
-              onChangeText={setLogoUrl}
-              autoCapitalize="none"
-            />
+            {/* Logo Upload */}
+            <View className="mb-4">
+              <Text className="text-sm font-medium text-neutral-700 mb-2">
+                Logo (optional)
+              </Text>
+              {logoUrl ? (
+                <View className="flex-row items-center">
+                  <Image
+                    source={{ uri: logoUrl }}
+                    className="w-16 h-16 rounded-xl"
+                    resizeMode="cover"
+                  />
+                  <View className="ml-3 flex-row gap-3">
+                    <Pressable
+                      onPress={handlePickLogo}
+                      disabled={isUploadingLogo}
+                      className="active:opacity-70"
+                    >
+                      <Text className="text-sm font-medium text-indigo-600">Change</Text>
+                    </Pressable>
+                    <Pressable
+                      onPress={handleRemoveLogo}
+                      disabled={isUploadingLogo}
+                      className="active:opacity-70"
+                    >
+                      <Text className="text-sm font-medium text-red-500">Remove</Text>
+                    </Pressable>
+                  </View>
+                </View>
+              ) : (
+                <Pressable
+                  onPress={handlePickLogo}
+                  disabled={isUploadingLogo}
+                  className="border-2 border-dashed border-neutral-300 rounded-xl p-5 items-center justify-center bg-neutral-50 active:bg-neutral-100"
+                >
+                  {isUploadingLogo ? (
+                    <ActivityIndicator size="small" color="#6366F1" />
+                  ) : (
+                    <>
+                      <Ionicons name="image-outline" size={28} color="#9CA3AF" />
+                      <Text className="text-sm text-neutral-500 mt-2">Upload logo</Text>
+                    </>
+                  )}
+                </Pressable>
+              )}
+            </View>
+
+            {/* Bottom Promo Image Upload */}
+            <View className="mb-4">
+              <Text className="text-sm font-medium text-neutral-700 mb-2">
+                Bottom promo image (optional)
+              </Text>
+              {bottomImageUrl ? (
+                <View>
+                  <Image
+                    source={{ uri: bottomImageUrl }}
+                    className="w-full h-32 rounded-xl"
+                    resizeMode="cover"
+                  />
+                  <View className="flex-row gap-3 mt-2">
+                    <Pressable
+                      onPress={handlePickBottomImage}
+                      disabled={isUploadingBottomImage}
+                      className="active:opacity-70"
+                    >
+                      <Text className="text-sm font-medium text-indigo-600">Change</Text>
+                    </Pressable>
+                    <Pressable
+                      onPress={handleRemoveBottomImage}
+                      disabled={isUploadingBottomImage}
+                      className="active:opacity-70"
+                    >
+                      <Text className="text-sm font-medium text-red-500">Remove</Text>
+                    </Pressable>
+                  </View>
+                </View>
+              ) : (
+                <Pressable
+                  onPress={handlePickBottomImage}
+                  disabled={isUploadingBottomImage}
+                  className="border-2 border-dashed border-neutral-300 rounded-xl p-5 items-center justify-center bg-neutral-50 active:bg-neutral-100"
+                >
+                  {isUploadingBottomImage ? (
+                    <ActivityIndicator size="small" color="#6366F1" />
+                  ) : (
+                    <>
+                      <Ionicons name="image-outline" size={28} color="#9CA3AF" />
+                      <Text className="text-sm text-neutral-500 mt-2">Upload image</Text>
+                    </>
+                  )}
+                </Pressable>
+              )}
+            </View>
 
             {/* Social Handle */}
             <TextInputField
@@ -383,18 +598,9 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
             {/* Social URL */}
             <TextInputField
               label="Social link URL (optional)"
-              placeholder="https://instagram.com/yourhandle"
+              placeholder="https://..."
               value={socialUrl}
               onChangeText={setSocialUrl}
-              autoCapitalize="none"
-            />
-
-            {/* Bottom Image URL */}
-            <TextInputField
-              label="Bottom image URL (optional)"
-              placeholder="https://example.com/promo.png"
-              value={bottomImageUrl}
-              onChangeText={setBottomImageUrl}
               autoCapitalize="none"
               containerClassName="mb-0"
             />
@@ -582,12 +788,14 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
               title={isEditing ? "Save Changes" : "Save as Draft"}
               onPress={handleSave}
               loading={isLoading}
+              disabled={isImageUploading}
               variant="secondary"
             />
             <PrimaryButton
               title="Publish"
               onPress={handlePublish}
               loading={isLoading}
+              disabled={isImageUploading}
             />
             {isEditing && (
               <PrimaryButton
