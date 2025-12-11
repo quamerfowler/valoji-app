@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { View, Text, Image, TextInput, Pressable, Linking } from "react-native";
 
 export interface WaitlistPageTemplateProps {
@@ -47,6 +47,26 @@ export default function WaitlistPageTemplate({
 
   // Brand color for links
   const brandColor = buttonColor || "#6D4AFF";
+
+  // Track promo image aspect ratio for proper sizing
+  const [promoImageAspectRatio, setPromoImageAspectRatio] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (showBottomImage && bottomPromoImageUrl) {
+      Image.getSize(
+        bottomPromoImageUrl,
+        (width, height) => {
+          if (width > 0 && height > 0) {
+            setPromoImageAspectRatio(width / height);
+          }
+        },
+        () => {
+          // On error, fallback to 16:9
+          setPromoImageAspectRatio(16 / 9);
+        }
+      );
+    }
+  }, [bottomPromoImageUrl, showBottomImage]);
 
   const handleSocialPress = () => {
     if (socialLinkUrl && !isPreview) {
@@ -282,21 +302,23 @@ export default function WaitlistPageTemplate({
             maxWidth: 820,
             alignSelf: "center",
             width: "100%",
+            borderRadius: 12,
+            overflow: "hidden",
+            // Shadow effect on container
+            shadowColor: "#101828",
+            shadowOffset: { width: 0, height: 18 },
+            shadowOpacity: 0.1,
+            shadowRadius: 48,
           }}
         >
           <Image
             source={{ uri: bottomPromoImageUrl }}
             style={{
               width: "100%",
-              aspectRatio: 16 / 9,
-              borderRadius: 12,
-              // Shadow effect
-              shadowColor: "#101828",
-              shadowOffset: { width: 0, height: 18 },
-              shadowOpacity: 0.1,
-              shadowRadius: 48,
+              // Use dynamic aspect ratio from image, fallback to 16:9 while loading
+              aspectRatio: promoImageAspectRatio || 16 / 9,
             }}
-            resizeMode="cover"
+            resizeMode="contain"
           />
         </View>
       )}
@@ -310,7 +332,7 @@ export default function WaitlistPageTemplate({
           marginTop: isEmbedded ? 12 : 18,
         }}
       >
-        Powered by VALOJI
+        Powered by Valoji App
       </Text>
     </View>
   );
