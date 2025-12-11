@@ -744,11 +744,17 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
 
               {/* Bottom Image */}
               {showBottomImage && bottomImageUrl && (
-                <Image
-                  source={{ uri: bottomImageUrl }}
-                  className="w-full h-24 rounded-lg"
-                  resizeMode="cover"
-                />
+                <View style={{ width: "100%", marginTop: 16 }}>
+                  <Image
+                    source={{ uri: bottomImageUrl }}
+                    style={{
+                      width: "100%",
+                      height: 200,
+                      borderRadius: 12,
+                    }}
+                    resizeMode="cover"
+                  />
+                </View>
               )}
             </View>
           </View>
