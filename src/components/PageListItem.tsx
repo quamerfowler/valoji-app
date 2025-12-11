@@ -16,10 +16,10 @@ export default function PageListItem({
   onEdit,
   onCopyLink,
 }: PageListItemProps) {
-  // Get display URL - show publicId if published, placeholder if draft
-  const displayUrl = page.publicId
+  // Get display URL - show publicId if published, preview URL if draft
+  const displayUrl = page.status === "published" && page.publicId
     ? `valoji.com/w/${page.publicId}`
-    : "valoji.com/w/[draft-preview]";
+    : `valoji.com/preview/${page.id}`;
 
   const getStatusBadge = () => {
     if (page.status === "published") {

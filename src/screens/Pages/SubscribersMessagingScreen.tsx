@@ -75,28 +75,41 @@ export default function SubscribersMessagingScreen({
     setToast(prev => ({ ...prev, visible: false }));
   }, []);
 
-  // Get display URL - show publicId if published, placeholder if draft
-  const displayUrl = page?.publicId
+  // Get display URL - show publicId if published, preview URL if draft
+  const displayUrl = page?.status === "published" && page?.publicId
     ? `${BASE_URL}/w/${page.publicId}`
-    : `${BASE_URL}/w/[draft-preview]`;
+    : `${BASE_URL}/preview/${page?.id || "draft"}`;
 
   const handleCopyLink = useCallback(async () => {
     if (!page) return;
-    // Only copy if published with a publicId
-    if (page.status === "published" && page.publicId) {
-      try {
-        const url = `https://${BASE_URL}/w/${page.publicId}`;
-        await Clipboard.setStringAsync(url);
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        showToast("Link copied to clipboard.", "success");
-      } catch {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-        showToast("Could not copy link. Please try again.", "error");
+
+    // Fallback if no IDs available
+    if (!page.id) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      showToast("Unable to copy link. Please save this waitlist and try again.", "error");
+      return;
+    }
+
+    try {
+      let url: string;
+      let message: string;
+
+      if (page.status === "published" && page.publicId) {
+        // Published waitlist - use public URL
+        url = `https://${BASE_URL}/w/${page.publicId}`;
+        message = "Public link copied to clipboard.";
+      } else {
+        // Draft waitlist - use preview URL with internal id
+        url = `https://${BASE_URL}/preview/${page.id}`;
+        message = "Preview link copied to clipboard.";
       }
-    } else {
-      // Draft or missing publicId
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-      showToast("Publish this waitlist first to activate the link.", "warning");
+
+      await Clipboard.setStringAsync(url);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      showToast(message, "success");
+    } catch {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      showToast("Could not copy link. Please try again.", "error");
     }
   }, [page, showToast]);
 
