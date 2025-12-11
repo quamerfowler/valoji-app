@@ -75,10 +75,19 @@ export default function SubscribersMessagingScreen({
     setToast(prev => ({ ...prev, visible: false }));
   }, []);
 
-  // Get display URL - show publicId if published, preview URL if draft
-  const displayUrl = page?.status === "published" && page?.publicId
-    ? `${BASE_URL}/w/${page.publicId}`
-    : `${BASE_URL}/preview/${page?.id || "draft"}`;
+  // Get display URL - show publishedUrl if published, previewUrl if draft
+  const getDisplayUrl = (): string => {
+    if (page?.status === "published" && page?.publishedUrl) {
+      return page.publishedUrl.replace("https://", "");
+    }
+    if (page?.previewUrl) {
+      return page.previewUrl.replace("https://", "");
+    }
+    // Fallback for older pages
+    return `${BASE_URL}/preview/${page?.id || "draft"}`;
+  };
+
+  const displayUrl = getDisplayUrl();
 
   const handleCopyLink = useCallback(async () => {
     if (!page) return;
@@ -94,12 +103,16 @@ export default function SubscribersMessagingScreen({
       let url: string;
       let message: string;
 
-      if (page.status === "published" && page.publicId) {
-        // Published waitlist - use public URL
-        url = `https://${BASE_URL}/w/${page.publicId}`;
+      if (page.status === "published" && page.publishedUrl) {
+        // Published waitlist - use the clean public URL
+        url = page.publishedUrl;
         message = "Public link copied to clipboard.";
+      } else if (page.previewUrl) {
+        // Draft waitlist - use preview URL
+        url = page.previewUrl;
+        message = "Preview link copied to clipboard.";
       } else {
-        // Draft waitlist - use preview URL with internal id
+        // Fallback for older pages without previewUrl set
         url = `https://${BASE_URL}/preview/${page.id}`;
         message = "Preview link copied to clipboard.";
       }
@@ -112,6 +125,25 @@ export default function SubscribersMessagingScreen({
       showToast("Could not copy link. Please try again.", "error");
     }
   }, [page, showToast]);
+
+  const handleOpenPreview = useCallback(() => {
+    if (!page) return;
+    navigation.navigate("PageFullPreview", {
+      name: page.name,
+      headline: page.headline,
+      subheadline: page.subheadline,
+      buttonLabel: page.buttonLabel,
+      primaryColor: page.primaryColor || "#6C3BFF",
+      logoUrl: page.logoUrl || "",
+      socialHandle: page.socialHandle || "",
+      socialUrl: page.socialUrl || "",
+      bottomImageUrl: page.bottomImageUrl || "",
+      showLogo: page.showLogo !== undefined ? page.showLogo : true,
+      showBottomImage: page.showBottomImage || false,
+      collectName: page.collectName || false,
+      collectPhone: page.collectPhone || false,
+    });
+  }, [page, navigation]);
 
   const handleSendMessage = async () => {
     clearError();
@@ -216,29 +248,43 @@ export default function SubscribersMessagingScreen({
           <Text className="text-lg font-semibold text-neutral-900 mb-1">
             {page.name}
           </Text>
-          <Pressable
-            onPress={handleCopyLink}
-            className="flex-row items-center"
-          >
-            <Text className="text-sm text-indigo-600 mr-1.5">
+          <View className="flex-row items-center">
+            <Text className="text-sm text-indigo-600 flex-1 mr-3" numberOfLines={1}>
               {displayUrl}
             </Text>
-            <Ionicons name="copy-outline" size={14} color="#6366F1" />
-          </Pressable>
+            <Pressable
+              onPress={handleCopyLink}
+              className="p-2.5 -m-1 active:bg-neutral-200 rounded-lg"
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
+              <Ionicons name="copy-outline" size={18} color="#6366F1" />
+            </Pressable>
+          </View>
           <View className="flex-row items-center mt-3">
+            {/* Subscribers pill */}
             <View className="flex-row items-center bg-white px-3 py-1.5 rounded-full border border-neutral-200">
               <Ionicons name="people" size={14} color="#6B7280" />
               <Text className="text-sm font-medium text-neutral-700 ml-1.5">
                 {page.subscriberCount || 0} subscriber{page.subscriberCount !== 1 ? "s" : ""}
               </Text>
             </View>
+            {/* Preview pill */}
+            <Pressable
+              onPress={handleOpenPreview}
+              className="flex-row items-center bg-white px-3 py-1.5 rounded-full border border-neutral-200 ml-2 active:bg-neutral-100"
+            >
+              <Ionicons name="eye-outline" size={14} color="#6B7280" />
+              <Text className="text-sm font-medium text-neutral-700 ml-1.5">Preview</Text>
+            </Pressable>
+            {/* Status pill - pushed to right */}
+            <View className="flex-1" />
             {page.status === "published" ? (
-              <View className="flex-row items-center bg-green-50 px-3 py-1.5 rounded-full ml-2">
+              <View className="flex-row items-center bg-green-50 px-3 py-1.5 rounded-full">
                 <View className="w-1.5 h-1.5 rounded-full bg-green-500 mr-1.5" />
                 <Text className="text-sm font-medium text-green-700">Published</Text>
               </View>
             ) : (
-              <View className="flex-row items-center bg-amber-50 px-3 py-1.5 rounded-full ml-2">
+              <View className="flex-row items-center bg-amber-50 px-3 py-1.5 rounded-full">
                 <View className="w-1.5 h-1.5 rounded-full bg-amber-500 mr-1.5" />
                 <Text className="text-sm font-medium text-amber-700">Draft</Text>
               </View>
