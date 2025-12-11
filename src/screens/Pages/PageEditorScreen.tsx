@@ -546,13 +546,11 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
               </Text>
               {bottomImageUrl ? (
                 <View>
-                  <View className="w-full rounded-xl overflow-hidden bg-neutral-100">
-                    <Image
-                      source={{ uri: bottomImageUrl }}
-                      style={{ width: "100%", height: undefined, aspectRatio: 16 / 9, maxHeight: 200 }}
-                      resizeMode="contain"
-                    />
-                  </View>
+                  <Image
+                    source={{ uri: bottomImageUrl }}
+                    className="w-full h-32 rounded-xl"
+                    resizeMode="cover"
+                  />
                   <View className="flex-row gap-3 mt-2">
                     <Pressable
                       onPress={handlePickBottomImage}
@@ -746,13 +744,11 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
 
               {/* Bottom Image */}
               {showBottomImage && bottomImageUrl && (
-                <View className="w-full rounded-lg overflow-hidden bg-neutral-100">
-                  <Image
-                    source={{ uri: bottomImageUrl }}
-                    style={{ width: "100%", height: undefined, aspectRatio: 16 / 9, maxHeight: 120 }}
-                    resizeMode="contain"
-                  />
-                </View>
+                <Image
+                  source={{ uri: bottomImageUrl }}
+                  className="w-full h-24 rounded-lg"
+                  resizeMode="cover"
+                />
               )}
             </View>
           </View>

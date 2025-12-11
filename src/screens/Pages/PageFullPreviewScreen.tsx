@@ -166,11 +166,11 @@ export default function PageFullPreviewScreen({
 
           {/* Bottom Image Section */}
           {showBottomImage && bottomImageUrl && (
-            <View className="mt-2 w-full rounded-xl overflow-hidden bg-neutral-100">
+            <View className="mt-2">
               <Image
                 source={{ uri: bottomImageUrl }}
-                style={{ width: "100%", height: undefined, aspectRatio: 16 / 9, maxHeight: 260 }}
-                resizeMode="contain"
+                className="w-full h-40 rounded-xl"
+                resizeMode="cover"
               />
             </View>
           )}
