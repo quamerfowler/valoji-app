@@ -68,6 +68,103 @@ export interface MessageFormData {
   body: string;
 }
 
+// ============================================
+// Campaign System Types
+// ============================================
+
+export type CampaignStatus = "queued" | "sending" | "completed" | "failed" | "canceled";
+
+export type BatchStatus = "pending" | "processing" | "sent" | "failed";
+
+/**
+ * Recipient info used in batches
+ */
+export interface CampaignRecipient {
+  id: string;
+  email: string;
+  name?: string;
+}
+
+/**
+ * Campaign - A broadcast email to all subscribers of a waitlist
+ */
+export interface Campaign {
+  id: string;
+  ownerId: string;
+  waitlistId: string;
+  subject: string;
+  body: string;
+  createdAt: number;
+  createdBy: string;
+  status: CampaignStatus;
+  totalRecipients: number;
+  sentCount: number;
+  failedCount: number;
+  batchSize: number;
+  replyToEmail?: string;
+  fromDisplayName?: string;
+  lastError?: string;
+  startedAt?: number;
+  completedAt?: number;
+}
+
+/**
+ * CampaignBatch - A chunk of recipients to process in one operation
+ */
+export interface CampaignBatch {
+  id: string;
+  campaignId: string;
+  ownerId: string;
+  waitlistId: string;
+  batchIndex: number;
+  recipients: CampaignRecipient[];
+  status: BatchStatus;
+  createdAt: number;
+  processedAt?: number;
+  retryCount: number;
+  error?: string;
+}
+
+/**
+ * Campaign creation input
+ */
+export interface CreateCampaignInput {
+  waitlistId: string;
+  ownerId: string;
+  subject: string;
+  body: string;
+  replyToEmail?: string;
+  fromDisplayName?: string;
+}
+
+/**
+ * Email sending result for a single recipient
+ */
+export interface EmailSendResult {
+  email: string;
+  success: boolean;
+  error?: string;
+}
+
+/**
+ * Email provider configuration
+ */
+export interface EmailProviderConfig {
+  fromAddress: string;
+  fromName: string;
+  apiKey: string;
+}
+
+/**
+ * User daily limits tracking
+ */
+export interface UserDailyEmailUsage {
+  ownerId: string;
+  date: string; // YYYY-MM-DD
+  emailsSent: number;
+  lastUpdated: number;
+}
+
 // Navigation types
 export type RootStackParamList = {
   Auth: undefined;

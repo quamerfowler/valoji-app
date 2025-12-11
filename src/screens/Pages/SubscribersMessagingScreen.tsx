@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useMemo } from "react";
+import React, { useState, useCallback, useMemo, useEffect } from "react";
 import {
   View,
   Text,
@@ -16,15 +16,18 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
 import { format } from "date-fns";
-import { startOfDay, startOfMonth, subDays, subMonths } from "date-fns";
-import { MainStackParamList, MessageFormData } from "../../types/models";
+import { startOfDay, startOfMonth, subDays } from "date-fns";
+import { MainStackParamList, MessageFormData, Campaign } from "../../types/models";
 import usePagesStore from "../../state/pagesStore";
 import useSubscribersStore from "../../state/subscribersStore";
+import useCampaignStore, { MAX_BODY_LENGTH } from "../../state/campaignStore";
+import useAuthStore from "../../state/authStore";
 import TextInputField from "../../components/TextInputField";
 import PrimaryButton from "../../components/PrimaryButton";
 import SubscriberListItem from "../../components/SubscriberListItem";
 import EmptyState from "../../components/EmptyState";
 import Toast from "../../components/Toast";
+import CampaignProgressCard from "../../components/CampaignProgressCard";
 
 type SubscribersMessagingScreenProps = {
   navigation: NativeStackNavigationProp<MainStackParamList, "SubscribersMessaging">;
@@ -40,21 +43,37 @@ export default function SubscribersMessagingScreen({
   const insets = useSafeAreaInsets();
   const { pageId } = route.params;
 
+  // Auth store
+  const user = useAuthStore(s => s.user);
+
+  // Pages store
   const getPageById = usePagesStore(s => s.getPageById);
   const page = getPageById(pageId);
 
+  // Subscribers store
   const getSubscribersByPageId = useSubscribersStore(s => s.getSubscribersByPageId);
-  const sendMessage = useSubscribersStore(s => s.sendMessage);
-  const isSending = useSubscribersStore(s => s.isSending);
-  const storeError = useSubscribersStore(s => s.error);
-  const clearError = useSubscribersStore(s => s.clearError);
-
   const subscribers = getSubscribersByPageId(pageId);
+
+  // Campaign store
+  const createCampaign = useCampaignStore(s => s.createCampaign);
+  const getCampaignsByWaitlistId = useCampaignStore(s => s.getCampaignsByWaitlistId);
+  const cancelCampaign = useCampaignStore(s => s.cancelCampaign);
+  const isCreating = useCampaignStore(s => s.isCreating);
+  const campaignError = useCampaignStore(s => s.error);
+  const clearCampaignError = useCampaignStore(s => s.clearError);
+
+  // Get campaigns for this waitlist
+  const campaigns = getCampaignsByWaitlistId(pageId);
+  const activeCampaign = campaigns.find(
+    c => c.status === "queued" || c.status === "sending"
+  );
+  const lastCompletedCampaign = campaigns.find(
+    c => c.status === "completed" || c.status === "failed"
+  );
 
   const [showComposeModal, setShowComposeModal] = useState(false);
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
-  const [sendSuccess, setSendSuccess] = useState<{ sent: number } | null>(null);
   const [errors, setErrors] = useState<{ subject?: string; body?: string }>({});
 
   // Subscriber search state
@@ -74,6 +93,17 @@ export default function SubscribersMessagingScreen({
   const hideToast = useCallback(() => {
     setToast(prev => ({ ...prev, visible: false }));
   }, []);
+
+  // Re-render periodically to show campaign progress updates
+  const [, setUpdateTrigger] = useState(0);
+  useEffect(() => {
+    if (activeCampaign) {
+      const interval = setInterval(() => {
+        setUpdateTrigger(t => t + 1);
+      }, 1000);
+      return () => clearInterval(interval);
+    }
+  }, [activeCampaign?.id]);
 
   // Get display URL - show publishedUrl if published, previewUrl if draft
   const getDisplayUrl = (): string => {
@@ -146,8 +176,7 @@ export default function SubscribersMessagingScreen({
   }, [page, navigation]);
 
   const handleSendMessage = async () => {
-    clearError();
-    setSendSuccess(null);
+    clearCampaignError();
     const newErrors: { subject?: string; body?: string } = {};
 
     if (!subject.trim()) {
@@ -156,30 +185,49 @@ export default function SubscribersMessagingScreen({
     if (!body.trim()) {
       newErrors.body = "Message body is required";
     }
+    if (body.length > MAX_BODY_LENGTH) {
+      newErrors.body = `Message must be ${MAX_BODY_LENGTH} characters or less`;
+    }
 
     setErrors(newErrors);
     if (Object.keys(newErrors).length > 0) return;
 
-    const messageData: MessageFormData = {
-      subject: subject.trim(),
-      body: body.trim(),
-    };
+    if (!user?.id) {
+      showToast("Please log in to send messages", "error");
+      return;
+    }
 
-    const result = await sendMessage(pageId, messageData);
+    // Create campaign
+    const result = await createCampaign(
+      {
+        waitlistId: pageId,
+        ownerId: user.id,
+        subject: subject.trim(),
+        body: body.trim(),
+        replyToEmail: user.email, // Use logged-in user's email as reply-to
+        fromDisplayName: page?.name, // Use waitlist name as display name
+      },
+      subscribers
+    );
 
-    if (result.success && result.sent !== undefined) {
-      setSendSuccess({ sent: result.sent });
+    if (result.success) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      showToast(`Sending to ${subscribers.length} subscribers...`, "success");
       setSubject("");
       setBody("");
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-
-      // Close modal after short delay
-      setTimeout(() => {
-        setShowComposeModal(false);
-        setSendSuccess(null);
-      }, 2000);
+      setShowComposeModal(false);
+    } else {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
     }
   };
+
+  const handleCancelCampaign = useCallback(() => {
+    if (activeCampaign) {
+      cancelCampaign(activeCampaign.id);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      showToast("Campaign canceled", "warning");
+    }
+  }, [activeCampaign, cancelCampaign, showToast]);
 
   // Compute analytics summary
   const analyticsData = useMemo(() => {
@@ -211,6 +259,10 @@ export default function SubscribersMessagingScreen({
     });
   }, [subscribers, subscriberSearchQuery]);
 
+  // Character count for body
+  const bodyCharCount = body.length;
+  const isOverLimit = bodyCharCount > MAX_BODY_LENGTH;
+
   if (!page) {
     return (
       <View className="flex-1 bg-white items-center justify-center">
@@ -237,6 +289,8 @@ export default function SubscribersMessagingScreen({
           <Pressable
             onPress={() => setShowComposeModal(true)}
             className="flex-row items-center bg-indigo-600 px-4 py-2 rounded-xl active:bg-indigo-700"
+            disabled={!!activeCampaign}
+            style={{ opacity: activeCampaign ? 0.5 : 1 }}
           >
             <Ionicons name="mail-outline" size={16} color="#FFFFFF" />
             <Text className="text-white font-semibold ml-1.5">Send Message</Text>
@@ -292,6 +346,45 @@ export default function SubscribersMessagingScreen({
           </View>
         </View>
       </View>
+
+      {/* Active Campaign Progress */}
+      {activeCampaign && (
+        <View className="px-5 pt-4">
+          <CampaignProgressCard
+            campaign={activeCampaign}
+            onCancel={handleCancelCampaign}
+            compact
+          />
+        </View>
+      )}
+
+      {/* Last Campaign Info (when no active campaign) */}
+      {!activeCampaign && lastCompletedCampaign && (
+        <View className="px-5 pt-4">
+          <View className="bg-white rounded-xl p-4 border border-neutral-100">
+            <View className="flex-row items-center justify-between">
+              <View className="flex-row items-center">
+                <View className={`w-8 h-8 rounded-full items-center justify-center mr-2.5 ${
+                  lastCompletedCampaign.status === "completed" ? "bg-green-50" : "bg-red-50"
+                }`}>
+                  <Ionicons
+                    name={lastCompletedCampaign.status === "completed" ? "checkmark-circle-outline" : "alert-circle-outline"}
+                    size={16}
+                    color={lastCompletedCampaign.status === "completed" ? "#22C55E" : "#EF4444"}
+                  />
+                </View>
+                <View>
+                  <Text className="text-sm font-medium text-neutral-900">Last campaign</Text>
+                  <Text className="text-xs text-neutral-500">
+                    {lastCompletedCampaign.sentCount} emails sent
+                    {lastCompletedCampaign.completedAt && ` • ${format(lastCompletedCampaign.completedAt, "MMM d")}`}
+                  </Text>
+                </View>
+              </View>
+            </View>
+          </View>
+        </View>
+      )}
 
       {/* View Analytics Card - Always visible */}
       <View className="px-5 pt-4">
@@ -415,20 +508,10 @@ export default function SubscribersMessagingScreen({
                 </Text>
               </View>
 
-              {/* Success Message */}
-              {sendSuccess && (
-                <View className="bg-green-50 rounded-xl p-4 mb-4 flex-row items-center">
-                  <Ionicons name="checkmark-circle" size={20} color="#22C55E" />
-                  <Text className="text-green-700 font-medium ml-2">
-                    Message sent to {sendSuccess.sent} subscriber{sendSuccess.sent !== 1 ? "s" : ""}!
-                  </Text>
-                </View>
-              )}
-
               {/* Error Message */}
-              {storeError && (
+              {campaignError && (
                 <View className="bg-red-50 rounded-xl p-4 mb-4">
-                  <Text className="text-red-600">{storeError}</Text>
+                  <Text className="text-red-600">{campaignError}</Text>
                 </View>
               )}
 
@@ -446,11 +529,16 @@ export default function SubscribersMessagingScreen({
 
               {/* Message Body */}
               <View className="mb-6">
-                <Text className="text-sm font-medium text-neutral-700 mb-1.5">
-                  Message
-                </Text>
+                <View className="flex-row items-center justify-between mb-1.5">
+                  <Text className="text-sm font-medium text-neutral-700">
+                    Message
+                  </Text>
+                  <Text className={`text-xs ${isOverLimit ? "text-red-500" : "text-neutral-400"}`}>
+                    {bodyCharCount} / {MAX_BODY_LENGTH}
+                  </Text>
+                </View>
                 <TextInputField
-                  placeholder="Write your message here..."
+                  placeholder="Write your message here... Use {{name}} to personalize with subscriber names."
                   value={body}
                   onChangeText={(v) => {
                     setBody(v);
@@ -465,12 +553,22 @@ export default function SubscribersMessagingScreen({
                 />
               </View>
 
+              {/* Info about batched sending */}
+              <View className="bg-blue-50 rounded-xl p-4 mb-6">
+                <View className="flex-row items-start">
+                  <Ionicons name="information-circle" size={18} color="#3B82F6" />
+                  <Text className="text-sm text-blue-700 ml-2 flex-1">
+                    Emails will be sent in batches. You can leave the app while sending is in progress.
+                  </Text>
+                </View>
+              </View>
+
               {/* Send Button */}
               <PrimaryButton
-                title={isSending ? "Sending..." : "Send to All Subscribers"}
+                title={isCreating ? "Starting campaign..." : `Send to ${subscribers.length} Subscribers`}
                 onPress={handleSendMessage}
-                loading={isSending}
-                disabled={subscribers.length === 0}
+                loading={isCreating}
+                disabled={subscribers.length === 0 || isCreating}
               />
 
               {subscribers.length === 0 && (

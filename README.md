@@ -17,7 +17,13 @@ A Linktree-style mobile app for creating waitlist landing pages. Create beautifu
   - Per-waitlist analytics (today, last 7 days, this month, all time)
   - Bar chart visualization of subscriber trends
   - Average signups per day
-- **Send Messages**: Compose and send emails to all subscribers at once
+- **Email Campaigns**: Send broadcast emails to all subscribers with batched delivery
+  - One-click "Send to All" creates a queued campaign
+  - Background worker processes batches of 50 recipients
+  - Real-time progress tracking with animated progress bar
+  - Daily sending limits per user (10,000 emails/day)
+  - Personalization with {{name}} template variable
+  - Cancel in-progress campaigns
 - **URL Slugs**: Each page gets a unique shareable URL
 
 ## App Structure
@@ -31,6 +37,7 @@ src/
 │   ├── PrimaryButton.tsx
 │   ├── SubscriberListItem.tsx
 │   ├── TextInputField.tsx
+│   ├── CampaignProgressCard.tsx  # Real-time campaign progress display
 │   └── WaitlistPageTemplate.tsx  # Shared Good Steward-style landing page template
 ├── navigation/          # Navigation configuration
 │   ├── AppNavigator.tsx
@@ -49,7 +56,10 @@ src/
 ├── state/               # Zustand stores with AsyncStorage persistence
 │   ├── authStore.ts
 │   ├── pagesStore.ts
-│   └── subscribersStore.ts
+│   ├── subscribersStore.ts
+│   └── campaignStore.ts     # Campaign & batch management with background worker
+├── api/                 # Backend API services
+│   └── email-provider.ts    # Email provider abstraction layer
 ├── types/
 │   └── models.ts        # TypeScript interfaces
 └── utils/
@@ -81,6 +91,24 @@ src/
 
 ### Message
 - id, pageId, subject, body, sentAt, subscriberCount
+
+### Campaign (NEW)
+- id, ownerId, waitlistId
+- subject, body (up to 8,000 chars)
+- status: queued | sending | completed | failed | canceled
+- totalRecipients, sentCount, failedCount
+- batchSize (default: 50)
+- replyToEmail, fromDisplayName
+- createdAt, startedAt, completedAt
+- lastError (for failed campaigns)
+
+### CampaignBatch (NEW)
+- id, campaignId, ownerId, waitlistId
+- batchIndex (0, 1, 2...)
+- recipients: array of {id, email, name?}
+- status: pending | processing | sent | failed
+- retryCount (max 3 retries)
+- createdAt, processedAt
 
 ## Screens
 
@@ -134,5 +162,39 @@ To make this production-ready with real web landing pages and email sending:
    - `sendMessageToWaitlist` - Sends emails via SendGrid
 3. Configure Firebase Hosting rewrites for landing page routes
 4. Set up Firestore security rules for user data isolation
-5. Integrate SendGrid for transactional emails
+5. **Integrate SendGrid for transactional emails**
+
+## Campaign System Architecture
+
+The email campaign system uses a batched queue architecture designed to scale:
+
+### How It Works
+1. **User taps "Send to All"** - Creates a campaign + splits recipients into batches of 50
+2. **Campaign queued** - Status shows "Queued" with progress bar
+3. **Background worker** - Processes batches every 2 seconds
+4. **Progress updates** - Real-time sentCount/failedCount updates
+5. **Completion** - Status changes to "Completed" or "Failed"
+
+### Key Components
+- **campaignStore.ts** - Zustand store with campaigns, batches, and worker logic
+- **email-provider.ts** - Abstraction layer (MockEmailProvider for dev, swap for SendGrid/SES)
+- **CampaignProgressCard** - Animated progress UI with pulse effect
+
+### Email Provider Configuration
+Environment variables (for production):
+```
+EMAIL_FROM_ADDRESS=updates@valoji.com
+EMAIL_FROM_NAME=Valoji Updates
+EMAIL_PROVIDER_API_KEY=your-sendgrid-api-key
+```
+
+### Rate Limiting
+- 10,000 emails per user per day
+- 50 recipients per batch
+- 20 batches per worker run
+- 3 retry attempts for failed batches
+
+### Personalization
+Use `{{name}}` in message body to insert subscriber names.
+
 
