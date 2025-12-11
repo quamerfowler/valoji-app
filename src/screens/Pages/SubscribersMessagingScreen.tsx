@@ -11,8 +11,12 @@ import {
   Keyboard,
   NativeSyntheticEvent,
   TextInputSelectionChangeEventData,
-  Animated,
 } from "react-native";
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withTiming,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { RouteProp } from "@react-navigation/native";
@@ -20,8 +24,7 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
 import { format } from "date-fns";
-import { startOfDay, startOfMonth, subDays } from "date-fns";
-import { MainStackParamList, MessageFormData, Campaign } from "../../types/models";
+import { MainStackParamList } from "../../types/models";
 import usePagesStore from "../../state/pagesStore";
 import useSubscribersStore from "../../state/subscribersStore";
 import useCampaignStore, { MAX_BODY_LENGTH } from "../../state/campaignStore";
@@ -107,7 +110,7 @@ export default function SubscribersMessagingScreen({
   // Keyboard state
   const [keyboardVisible, setKeyboardVisible] = useState(false);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
-  const toolbarOpacity = useRef(new Animated.Value(0)).current;
+  const toolbarOpacity = useSharedValue(0);
 
   // Subscriber search state
   const [subscriberSearchQuery, setSubscriberSearchQuery] = useState("");
@@ -127,6 +130,12 @@ export default function SubscribersMessagingScreen({
     setToast(prev => ({ ...prev, visible: false }));
   }, []);
 
+  // Helper functions for keyboard hide callback
+  const hideKeyboardState = useCallback(() => {
+    setKeyboardVisible(false);
+    setKeyboardHeight(0);
+  }, []);
+
   // Keyboard listeners
   useEffect(() => {
     const showListener = Keyboard.addListener(
@@ -134,25 +143,18 @@ export default function SubscribersMessagingScreen({
       (e) => {
         setKeyboardVisible(true);
         setKeyboardHeight(e.endCoordinates.height);
-        Animated.timing(toolbarOpacity, {
-          toValue: 1,
-          duration: 200,
-          useNativeDriver: true,
-        }).start();
+        toolbarOpacity.value = withTiming(1, { duration: 200 });
       }
     );
 
     const hideListener = Keyboard.addListener(
       Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide",
       () => {
-        Animated.timing(toolbarOpacity, {
-          toValue: 0,
-          duration: 150,
-          useNativeDriver: true,
-        }).start(() => {
-          setKeyboardVisible(false);
-          setKeyboardHeight(0);
-        });
+        toolbarOpacity.value = withTiming(0, { duration: 150 });
+        // Delay hiding the state to allow animation to complete
+        setTimeout(() => {
+          hideKeyboardState();
+        }, 150);
       }
     );
 
@@ -160,7 +162,14 @@ export default function SubscribersMessagingScreen({
       showListener.remove();
       hideListener.remove();
     };
-  }, [toolbarOpacity]);
+  }, [toolbarOpacity, hideKeyboardState]);
+
+  // Animated style for toolbar
+  const toolbarAnimatedStyle = useAnimatedStyle(() => {
+    return {
+      opacity: toolbarOpacity.value,
+    };
+  });
 
   // Re-render periodically to show campaign progress updates
   const [, setUpdateTrigger] = useState(0);
@@ -367,61 +376,6 @@ export default function SubscribersMessagingScreen({
       </View>
     );
   }
-
-  // Formatting Toolbar Component
-  const FormattingToolbar = () => (
-    <Animated.View
-      style={{
-        opacity: toolbarOpacity,
-        position: "absolute",
-        left: 0,
-        right: 0,
-        bottom: keyboardHeight,
-        backgroundColor: "#F3F4F6",
-        borderTopWidth: 1,
-        borderTopColor: "#E5E7EB",
-        paddingVertical: 8,
-        paddingHorizontal: 12,
-        zIndex: 100,
-      }}
-    >
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ gap: 6 }}
-        keyboardShouldPersistTaps="always"
-      >
-        {TOOLBAR_BUTTONS.map((btn) => (
-          <Pressable
-            key={btn.key}
-            onPress={() => handleFormatPress(btn.key)}
-            disabled={activeField !== "body"}
-            style={({ pressed }) => ({
-              backgroundColor: pressed ? "#D1D5DB" : "#FFFFFF",
-              paddingHorizontal: 14,
-              paddingVertical: 8,
-              borderRadius: 8,
-              borderWidth: 1,
-              borderColor: "#D1D5DB",
-              minWidth: 40,
-              alignItems: "center",
-              justifyContent: "center",
-              opacity: activeField !== "body" ? 0.5 : 1,
-            })}
-          >
-            <Text
-              style={[
-                { fontSize: 15, color: "#374151" },
-                btn.fontStyle,
-              ]}
-            >
-              {btn.label}
-            </Text>
-          </Pressable>
-        ))}
-      </ScrollView>
-    </Animated.View>
-  );
 
   return (
     <View className="flex-1 bg-neutral-50">
@@ -787,7 +741,61 @@ export default function SubscribersMessagingScreen({
           </KeyboardAvoidingView>
 
           {/* Formatting Toolbar - pinned above keyboard */}
-          {keyboardVisible && <FormattingToolbar />}
+          {keyboardVisible && (
+            <Animated.View
+              style={[
+                {
+                  position: "absolute",
+                  left: 0,
+                  right: 0,
+                  bottom: keyboardHeight,
+                  backgroundColor: "#F3F4F6",
+                  borderTopWidth: 1,
+                  borderTopColor: "#E5E7EB",
+                  paddingVertical: 8,
+                  paddingHorizontal: 12,
+                  zIndex: 100,
+                },
+                toolbarAnimatedStyle,
+              ]}
+            >
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ gap: 6 }}
+                keyboardShouldPersistTaps="always"
+              >
+                {TOOLBAR_BUTTONS.map((btn) => (
+                  <Pressable
+                    key={btn.key}
+                    onPress={() => handleFormatPress(btn.key)}
+                    disabled={activeField !== "body"}
+                    style={({ pressed }) => ({
+                      backgroundColor: pressed ? "#D1D5DB" : "#FFFFFF",
+                      paddingHorizontal: 14,
+                      paddingVertical: 8,
+                      borderRadius: 8,
+                      borderWidth: 1,
+                      borderColor: "#D1D5DB",
+                      minWidth: 40,
+                      alignItems: "center",
+                      justifyContent: "center",
+                      opacity: activeField !== "body" ? 0.5 : 1,
+                    })}
+                  >
+                    <Text
+                      style={[
+                        { fontSize: 15, color: "#374151" },
+                        btn.fontStyle,
+                      ]}
+                    >
+                      {btn.label}
+                    </Text>
+                  </Pressable>
+                ))}
+              </ScrollView>
+            </Animated.View>
+          )}
         </View>
       </Modal>
 
