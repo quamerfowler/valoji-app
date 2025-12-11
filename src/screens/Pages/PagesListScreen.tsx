@@ -10,6 +10,7 @@ import useAuthStore from "../../state/authStore";
 import usePagesStore from "../../state/pagesStore";
 import PageListItem from "../../components/PageListItem";
 import EmptyState from "../../components/EmptyState";
+import Toast from "../../components/Toast";
 
 type PagesListScreenProps = {
   navigation: NativeStackNavigationProp<MainStackParamList, "PagesList">;
@@ -30,6 +31,13 @@ export default function PagesListScreen({ navigation }: PagesListScreenProps) {
   // Search state
   const [searchQuery, setSearchQuery] = useState("");
 
+  // Toast state
+  const [toast, setToast] = useState<{
+    visible: boolean;
+    message: string;
+    type: "success" | "warning" | "error";
+  }>({ visible: false, message: "", type: "success" });
+
   // Filter pages based on search query
   const filteredPages = useMemo(() => {
     if (!searchQuery.trim()) {
@@ -44,17 +52,32 @@ export default function PagesListScreen({ navigation }: PagesListScreenProps) {
     });
   }, [userPages, searchQuery]);
 
+  const showToast = useCallback((message: string, type: "success" | "warning" | "error" = "success") => {
+    setToast({ visible: true, message, type });
+  }, []);
+
+  const hideToast = useCallback(() => {
+    setToast(prev => ({ ...prev, visible: false }));
+  }, []);
+
   const handleCopyLink = useCallback(async (page: Page) => {
     // Only copy if published with a publicId
-    if (page.publicId) {
-      const url = `https://${BASE_URL}/w/${page.publicId}`;
-      await Clipboard.setStringAsync(url);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    if (page.status === "published" && page.publicId) {
+      try {
+        const url = `https://${BASE_URL}/w/${page.publicId}`;
+        await Clipboard.setStringAsync(url);
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        showToast("Link copied to clipboard.", "success");
+      } catch {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+        showToast("Could not copy link. Please try again.", "error");
+      }
     } else {
-      // Draft - still provide feedback but copy placeholder
+      // Draft or missing publicId
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      showToast("Publish this waitlist first to activate the link.", "warning");
     }
-  }, []);
+  }, [showToast]);
 
   const handleLogout = () => {
     Alert.alert(
@@ -170,6 +193,14 @@ export default function PagesListScreen({ navigation }: PagesListScreenProps) {
           <View className="h-6" />
         </ScrollView>
       )}
+
+      {/* Toast notification */}
+      <Toast
+        message={toast.message}
+        visible={toast.visible}
+        onHide={hideToast}
+        type={toast.type}
+      />
     </View>
   );
 }

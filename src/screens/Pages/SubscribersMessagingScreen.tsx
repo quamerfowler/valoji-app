@@ -24,6 +24,7 @@ import TextInputField from "../../components/TextInputField";
 import PrimaryButton from "../../components/PrimaryButton";
 import SubscriberListItem from "../../components/SubscriberListItem";
 import EmptyState from "../../components/EmptyState";
+import Toast from "../../components/Toast";
 
 type SubscribersMessagingScreenProps = {
   navigation: NativeStackNavigationProp<MainStackParamList, "SubscribersMessaging">;
@@ -59,17 +60,45 @@ export default function SubscribersMessagingScreen({
   // Subscriber search state
   const [subscriberSearchQuery, setSubscriberSearchQuery] = useState("");
 
+  // Toast state
+  const [toast, setToast] = useState<{
+    visible: boolean;
+    message: string;
+    type: "success" | "warning" | "error";
+  }>({ visible: false, message: "", type: "success" });
+
+  const showToast = useCallback((message: string, type: "success" | "warning" | "error" = "success") => {
+    setToast({ visible: true, message, type });
+  }, []);
+
+  const hideToast = useCallback(() => {
+    setToast(prev => ({ ...prev, visible: false }));
+  }, []);
+
+  // Get display URL - show publicId if published, placeholder if draft
+  const displayUrl = page?.publicId
+    ? `${BASE_URL}/w/${page.publicId}`
+    : `${BASE_URL}/w/[draft-preview]`;
+
   const handleCopyLink = useCallback(async () => {
     if (!page) return;
     // Only copy if published with a publicId
-    if (page.publicId) {
-      const url = `https://${BASE_URL}/w/${page.publicId}`;
-      await Clipboard.setStringAsync(url);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    if (page.status === "published" && page.publicId) {
+      try {
+        const url = `https://${BASE_URL}/w/${page.publicId}`;
+        await Clipboard.setStringAsync(url);
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        showToast("Link copied to clipboard.", "success");
+      } catch {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+        showToast("Could not copy link. Please try again.", "error");
+      }
     } else {
+      // Draft or missing publicId
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      showToast("Publish this waitlist first to activate the link.", "warning");
     }
-  }, [page]);
+  }, [page, showToast]);
 
   const handleSendMessage = async () => {
     clearError();
@@ -179,7 +208,7 @@ export default function SubscribersMessagingScreen({
             className="flex-row items-center"
           >
             <Text className="text-sm text-indigo-600 mr-1.5">
-              {BASE_URL}/p/{page.slug}
+              {displayUrl}
             </Text>
             <Ionicons name="copy-outline" size={14} color="#6366F1" />
           </Pressable>
@@ -394,6 +423,14 @@ export default function SubscribersMessagingScreen({
           </KeyboardAvoidingView>
         </View>
       </Modal>
+
+      {/* Toast notification */}
+      <Toast
+        message={toast.message}
+        visible={toast.visible}
+        onHide={hideToast}
+        type={toast.type}
+      />
     </View>
   );
 }
