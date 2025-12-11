@@ -9,6 +9,8 @@ import {
   Modal,
   TextInput,
   Keyboard,
+  Image,
+  ActivityIndicator,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -16,6 +18,8 @@ import { RouteProp } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
+import * as ImagePicker from "expo-image-picker";
+import * as FileSystem from "expo-file-system";
 import { format } from "date-fns";
 import { MainStackParamList } from "../../types/models";
 import usePagesStore from "../../state/pagesStore";
@@ -74,6 +78,7 @@ export default function SubscribersMessagingScreen({
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const [heroImageUrl, setHeroImageUrl] = useState("");
+  const [isUploadingHeroImage, setIsUploadingHeroImage] = useState(false);
   const [errors, setErrors] = useState<{ subject?: string; body?: string }>({});
 
   // Subscriber search state
@@ -93,6 +98,78 @@ export default function SubscribersMessagingScreen({
   const hideToast = useCallback(() => {
     setToast(prev => ({ ...prev, visible: false }));
   }, []);
+
+  // Helper function to save image locally and return a persistent URI
+  const saveImageLocally = async (uri: string, prefix: string): Promise<string | null> => {
+    try {
+      const timestamp = Date.now();
+      const fileExtension = uri.split(".").pop() || "jpg";
+      const fileName = `${prefix}-${timestamp}.${fileExtension}`;
+      const directory = `${FileSystem.documentDirectory}images/`;
+
+      // Ensure directory exists
+      const dirInfo = await FileSystem.getInfoAsync(directory);
+      if (!dirInfo.exists) {
+        await FileSystem.makeDirectoryAsync(directory, { intermediates: true });
+      }
+
+      const localUri = `${directory}${fileName}`;
+      await FileSystem.copyAsync({ from: uri, to: localUri });
+
+      return localUri;
+    } catch (error) {
+      console.error("Error saving image locally:", error);
+      return null;
+    }
+  };
+
+  // Pick and save hero image from camera roll
+  const handlePickHeroImage = async () => {
+    try {
+      const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
+
+      if (!permissionResult.granted) {
+        showToast("Please allow access to your photo library", "error");
+        return;
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: true,
+        aspect: [16, 9],
+        quality: 0.8,
+      });
+
+      if (!result.canceled && result.assets[0]) {
+        setIsUploadingHeroImage(true);
+        const savedUri = await saveImageLocally(result.assets[0].uri, "hero-email");
+        if (savedUri) {
+          setHeroImageUrl(savedUri);
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        } else {
+          showToast("Failed to save image. Please try again.", "error");
+        }
+        setIsUploadingHeroImage(false);
+      }
+    } catch (error) {
+      console.error("Error picking hero image:", error);
+      showToast("Failed to pick image. Please try again.", "error");
+      setIsUploadingHeroImage(false);
+    }
+  };
+
+  // Remove hero image
+  const handleRemoveHeroImage = async () => {
+    if (heroImageUrl && heroImageUrl.startsWith(FileSystem.documentDirectory || "")) {
+      try {
+        await FileSystem.deleteAsync(heroImageUrl, { idempotent: true });
+      } catch (error) {
+        console.error("Error deleting hero image file:", error);
+      }
+    }
+    setHeroImageUrl("");
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  };
 
   // Re-render periodically to show campaign progress updates
   const [, setUpdateTrigger] = useState(0);
@@ -543,24 +620,52 @@ export default function SubscribersMessagingScreen({
                 )}
               </View>
 
-              {/* Hero Image URL (optional) */}
+              {/* Hero Image (optional) */}
               <View className="mb-4">
                 <Text className="text-sm font-medium text-neutral-700 mb-1.5">
-                  Hero image URL (optional)
+                  Hero image (optional)
                 </Text>
-                <TextInput
-                  className="bg-neutral-50 border border-neutral-200 rounded-xl px-4 py-3 text-base text-neutral-900"
-                  placeholder="https://example.com/image.jpg"
-                  placeholderTextColor="#9CA3AF"
-                  value={heroImageUrl}
-                  onChangeText={setHeroImageUrl}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  keyboardType="url"
-                />
-                <Text className="text-xs text-neutral-500 mt-1">
-                  Appears at the top of your email
-                </Text>
+                {heroImageUrl ? (
+                  <View>
+                    <Image
+                      source={{ uri: heroImageUrl }}
+                      className="w-full h-40 rounded-xl"
+                      resizeMode="cover"
+                    />
+                    <View className="flex-row gap-3 mt-2">
+                      <Pressable
+                        onPress={handlePickHeroImage}
+                        disabled={isUploadingHeroImage}
+                        className="active:opacity-70"
+                      >
+                        <Text className="text-sm font-medium text-indigo-600">Change</Text>
+                      </Pressable>
+                      <Pressable
+                        onPress={handleRemoveHeroImage}
+                        disabled={isUploadingHeroImage}
+                        className="active:opacity-70"
+                      >
+                        <Text className="text-sm font-medium text-red-500">Remove</Text>
+                      </Pressable>
+                    </View>
+                  </View>
+                ) : (
+                  <Pressable
+                    onPress={handlePickHeroImage}
+                    disabled={isUploadingHeroImage}
+                    className="border-2 border-dashed border-neutral-300 rounded-xl p-5 items-center justify-center bg-neutral-50 active:bg-neutral-100"
+                  >
+                    {isUploadingHeroImage ? (
+                      <ActivityIndicator size="small" color="#6366F1" />
+                    ) : (
+                      <>
+                        <Ionicons name="image-outline" size={28} color="#9CA3AF" />
+                        <Text className="text-sm text-neutral-500 mt-2">Add hero image</Text>
+                        <Text className="text-xs text-neutral-400 mt-1">Appears at the top of your email</Text>
+                      </>
+                    )}
+                  </Pressable>
+                )}
               </View>
 
               {/* Message Body */}
