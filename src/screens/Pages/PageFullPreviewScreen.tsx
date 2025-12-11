@@ -182,7 +182,7 @@ export default function PageFullPreviewScreen({
           {/* Footer Text */}
           <View className="mt-6 pt-6 border-t border-neutral-100">
             <Text className="text-xs text-center text-neutral-400">
-              Powered by Waitlist Builder
+              Powered by VALOJI
             </Text>
           </View>
         </View>
