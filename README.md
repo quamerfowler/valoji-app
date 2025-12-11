@@ -30,7 +30,8 @@ src/
 │   ├── PageListItem.tsx
 │   ├── PrimaryButton.tsx
 │   ├── SubscriberListItem.tsx
-│   └── TextInputField.tsx
+│   ├── TextInputField.tsx
+│   └── WaitlistPageTemplate.tsx  # Shared Good Steward-style landing page template
 ├── navigation/          # Navigation configuration
 │   ├── AppNavigator.tsx
 │   ├── AuthNavigator.tsx
@@ -88,13 +89,23 @@ This MVP uses local storage (Zustand + AsyncStorage) to demonstrate the full app
 
 ## Template Features
 
-The app now includes a Good Steward-style landing page template with:
-- Optional circular logo at the top (uploaded via image picker)
-- Product name and headline/subheadline
-- Customizable form fields (name, phone, email)
-- Social media follow link (tappable to open URL in browser)
-- Bottom promotional image (uploaded via image picker)
-- Fully customizable colors
+The app uses a shared **WaitlistPageTemplate** component (Good Steward-style layout) for:
+- **Embedded preview** in PageEditorScreen (scaled down)
+- **Full-page preview** in PageFullPreviewScreen
+- Future: Public web pages at /p/{slug}
+
+Template layout structure:
+1. **Brand header**: Logo (40px, rounded) + Product name as wordmark
+2. **Headline**: Bold, centered, large text (clamp 28-36px)
+3. **Subheadline**: Muted, centered (hidden if empty)
+4. **Form card**: Vertical stack with 14px radius inputs
+   - Name field (if collectName is ON)
+   - Email field (always shown)
+   - Phone field (if collectPhone is ON)
+   - CTA button (custom color, 18px bold white text)
+5. **Follow section**: "Follow @handle for updates ↗" with clickable link
+6. **Bottom promo image**: Full width, 16:9 aspect ratio, rounded with shadow
+7. **Footer**: "Powered by VALOJI" (muted gray)
 
 ## Image Storage
 

@@ -28,6 +28,7 @@ import usePagesStore from "../../state/pagesStore";
 import TextInputField from "../../components/TextInputField";
 import PrimaryButton from "../../components/PrimaryButton";
 import ColorWheelPicker from "../../components/ColorWheelPicker";
+import WaitlistPageTemplate from "../../components/WaitlistPageTemplate";
 
 type PageEditorScreenProps = {
   navigation: NativeStackNavigationProp<MainStackParamList, "PageEditor">;
@@ -1009,85 +1010,28 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
           )}
 
           {/* Preview */}
-          <View className="bg-neutral-50 rounded-2xl p-5 mb-6">
+          <View className="bg-neutral-50 rounded-2xl p-4 mb-6">
             <Text className="text-xs font-semibold text-neutral-400 uppercase tracking-wide mb-3">
               Preview
             </Text>
-            <View className="bg-white rounded-xl p-5 shadow-sm">
-              {/* Logo */}
-              {showLogo && logoUrl && (
-                <View className="items-center mb-3">
-                  <Image
-                    source={{ uri: logoUrl }}
-                    className="w-12 h-12 rounded-full"
-                    resizeMode="cover"
-                  />
-                </View>
-              )}
-
-              {/* Product Name */}
-              <Text className="text-center text-base font-semibold text-neutral-900 mb-3">
-                {formData.name || "Product Name"}
-              </Text>
-
-              {/* Headline */}
-              <Text className="text-xl font-bold text-neutral-900 mb-2 text-center">
-                {formData.headline || "Your headline here"}
-              </Text>
-
-              {/* Subheadline */}
-              <Text className="text-sm text-neutral-500 mb-4 text-center">
-                {formData.subheadline || "Your subheadline here"}
-              </Text>
-
-              {/* Form Card Preview */}
-              <View className="bg-neutral-50 rounded-lg p-3 mb-3">
-                {collectName && (
-                  <View className="bg-white border border-neutral-200 rounded-lg px-3 py-2.5 mb-2">
-                    <Text className="text-sm text-neutral-400">Name</Text>
-                  </View>
-                )}
-                {collectPhone && (
-                  <View className="bg-white border border-neutral-200 rounded-lg px-3 py-2.5 mb-2">
-                    <Text className="text-sm text-neutral-400">Phone number</Text>
-                  </View>
-                )}
-                <View className="bg-white border border-neutral-200 rounded-lg px-3 py-2.5 mb-3">
-                  <Text className="text-sm text-neutral-400">Enter your email</Text>
-                </View>
-
-                {/* CTA Button */}
-                <View
-                  className="py-3 px-4 rounded-lg items-center"
-                  style={{ backgroundColor: formData.primaryColor }}
-                >
-                  <Text className="text-white font-semibold">
-                    {formData.buttonLabel || "Join Waitlist"}
-                  </Text>
-                </View>
-              </View>
-
-              {/* Social Follow */}
-              {socialHandle && socialUrl && (
-                <Text className="text-xs text-center text-neutral-600 mb-3">
-                  Follow <Text className="text-indigo-600">{socialHandle}</Text> for updates
-                </Text>
-              )}
-
-              {/* Bottom Image */}
-              {showBottomImage && bottomImageUrl && (
-                <View style={{ width: "100%", marginTop: 16 }}>
-                  <Image
-                    source={{ uri: bottomImageUrl }}
-                    style={{
-                      width: "100%",
-                      height: 200,
-                      borderRadius: 12,
-                    }}
-                    resizeMode="cover"
-                  />
-                </View>
-              )}
+            <View className="bg-white rounded-xl overflow-hidden border border-neutral-100">
+              <WaitlistPageTemplate
+                title={formData.name}
+                headline={formData.headline}
+                subheadline={formData.subheadline}
+                buttonLabel={formData.buttonLabel}
+                buttonColor={formData.primaryColor}
+                logoUrl={logoUrl}
+                showLogo={showLogo}
+                bottomPromoImageUrl={bottomImageUrl}
+                showBottomImage={showBottomImage}
+                socialHandle={socialHandle}
+                socialLinkUrl={socialUrl}
+                collectName={collectName}
+                collectPhone={collectPhone}
+                isPreview={true}
+                scale="embedded"
+              />
             </View>
           </View>
 
