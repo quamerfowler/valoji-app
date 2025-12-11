@@ -13,7 +13,11 @@ export interface Page {
   createdAt: number; // Unix timestamp
   updatedAt: number; // Unix timestamp
   subscriberCount: number;
-  publicId?: string; // Generated when published, used in public URL
+  // URL fields
+  shortId?: string; // 7-char unique ID for public URL (generated on publish)
+  previewUrl?: string; // e.g., https://valoji.com/preview/{id}
+  publishedUrl?: string; // e.g., https://valoji.com/p/{slug}-{shortId}
+  publicId?: string; // Legacy field - keeping for backward compatibility
   // New optional fields for Good Steward template
   logoUrl?: string;
   socialHandle?: string;

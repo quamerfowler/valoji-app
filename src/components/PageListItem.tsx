@@ -16,10 +16,20 @@ export default function PageListItem({
   onEdit,
   onCopyLink,
 }: PageListItemProps) {
-  // Get display URL - show publicId if published, preview URL if draft
-  const displayUrl = page.status === "published" && page.publicId
-    ? `valoji.com/w/${page.publicId}`
-    : `valoji.com/preview/${page.id}`;
+  // Get display URL - show published URL if published, preview URL if draft
+  const getDisplayUrl = (): string => {
+    if (page.status === "published" && page.publishedUrl) {
+      // Remove https:// prefix for cleaner display
+      return page.publishedUrl.replace("https://", "");
+    }
+    if (page.previewUrl) {
+      return page.previewUrl.replace("https://", "");
+    }
+    // Fallback for older pages without previewUrl set
+    return `valoji.com/preview/${page.id}`;
+  };
+
+  const displayUrl = getDisplayUrl();
 
   const getStatusBadge = () => {
     if (page.status === "published") {

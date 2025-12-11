@@ -5,6 +5,9 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Page, PageFormData } from "../types/models";
 import { v4 as uuidv4 } from "uuid";
 
+// Base URL for all waitlist links
+const BASE_URL = "https://valoji.com";
+
 interface PagesState {
   pages: Page[];
   isLoading: boolean;
@@ -19,6 +22,7 @@ interface PagesActions {
   deletePage: (pageId: string) => Promise<boolean>;
   getPageById: (pageId: string) => Page | undefined;
   getPageBySlug: (slug: string) => Page | undefined;
+  getPageByShortId: (shortId: string) => Page | undefined;
   isSlugUnique: (slug: string, excludePageId?: string) => boolean;
   incrementSubscriberCount: (pageId: string) => void;
   clearError: () => void;
@@ -26,23 +30,45 @@ interface PagesActions {
 
 type PagesStore = PagesState & PagesActions;
 
+/**
+ * Generate a URL-friendly slug from a name
+ * Example: " Build apps with AI  " -> "build-apps-with-ai"
+ */
 const generateSlug = (name: string): string => {
   return name
+    .trim()
     .toLowerCase()
-    .replace(/[^a-z0-9\s-]/g, "")
-    .replace(/\s+/g, "-")
-    .replace(/-+/g, "-")
-    .trim();
+    .replace(/\s+/g, "-") // Replace spaces with single dash
+    .replace(/[^a-z0-9-]/g, "") // Remove non-alphanumeric except dashes
+    .replace(/-+/g, "-") // Collapse multiple dashes
+    .replace(/^-|-$/g, ""); // Trim dashes from start/end
 };
 
-// Generate a short unique public ID for the public URL
-const generatePublicId = (): string => {
+/**
+ * Generate a short alphanumeric ID for public URLs
+ * Example: "a93kf2x"
+ */
+const generateShortId = (length = 7): string => {
   const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
   let result = "";
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < length; i++) {
     result += chars.charAt(Math.floor(Math.random() * chars.length));
   }
   return result;
+};
+
+/**
+ * Build the preview URL for draft waitlists
+ */
+const buildPreviewUrl = (internalId: string): string => {
+  return `${BASE_URL}/preview/${internalId}`;
+};
+
+/**
+ * Build the published URL for public waitlists
+ */
+const buildPublishedUrl = (slug: string, shortId: string): string => {
+  return `${BASE_URL}/p/${slug}-${shortId}`;
 };
 
 const usePagesStore = create<PagesStore>()(
@@ -68,8 +94,9 @@ const usePagesStore = create<PagesStore>()(
         }
 
         const now = Date.now();
+        const pageId = uuidv4();
         const newPage: Page = {
-          id: uuidv4(),
+          id: pageId,
           ownerId,
           name: data.name,
           headline: data.headline,
@@ -81,6 +108,8 @@ const usePagesStore = create<PagesStore>()(
           createdAt: now,
           updatedAt: now,
           subscriberCount: 0,
+          // Set preview URL for drafts
+          previewUrl: buildPreviewUrl(pageId),
           // New optional fields with defaults
           logoUrl: (data as any).logoUrl || undefined,
           socialHandle: (data as any).socialHandle || undefined,
@@ -142,8 +171,17 @@ const usePagesStore = create<PagesStore>()(
           return false;
         }
 
-        // Generate publicId if not already set
-        const publicId = page.publicId || generatePublicId();
+        // Generate shortId if not already set (reuse existing for URL stability)
+        const shortId = page.shortId || generateShortId(7);
+
+        // Generate slug from page name if not already set
+        const urlSlug = page.slug || generateSlug(page.name);
+
+        // Build the published URL
+        const publishedUrl = buildPublishedUrl(urlSlug, shortId);
+
+        // Keep legacy publicId for backward compatibility
+        const publicId = page.publicId || shortId;
 
         set(state => ({
           pages: state.pages.map(p =>
@@ -151,6 +189,8 @@ const usePagesStore = create<PagesStore>()(
               ? {
                   ...p,
                   status: "published" as const,
+                  shortId,
+                  publishedUrl,
                   publicId,
                   updatedAt: Date.now(),
                 }
@@ -181,6 +221,10 @@ const usePagesStore = create<PagesStore>()(
 
       getPageBySlug: (slug: string) => {
         return get().pages.find(p => p.slug === slug);
+      },
+
+      getPageByShortId: (shortId: string) => {
+        return get().pages.find(p => p.shortId === shortId);
       },
 
       isSlugUnique: (slug: string, excludePageId?: string) => {

@@ -63,8 +63,16 @@ src/
 - buttonLabel, slug, primaryColor
 - status (draft/published), subscriberCount
 - createdAt, updatedAt
-- **New**: logoUrl, socialHandle, socialUrl, bottomImageUrl
-- **New**: showLogo, showBottomImage, collectName, collectPhone (boolean flags)
+- **URL fields**: shortId, previewUrl, publishedUrl
+- **Branding**: logoUrl, socialHandle, socialUrl, bottomImageUrl
+- **Toggles**: showLogo, showBottomImage, collectName, collectPhone
+
+### URL System
+- **Draft pages**: `https://valoji.com/preview/{internalId}`
+- **Published pages**: `https://valoji.com/p/{slug}-{shortId}`
+  - `slug` = URL-friendly version of waitlist name (e.g., "build-apps-with-ai")
+  - `shortId` = 7-char alphanumeric ID for uniqueness (e.g., "a93kf2x")
+- URLs are stable: once generated, shortId is reused even if page is re-published
 
 ### Subscriber
 - id, pageId, email, createdAt

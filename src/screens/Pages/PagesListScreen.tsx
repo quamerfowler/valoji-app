@@ -16,8 +16,6 @@ type PagesListScreenProps = {
   navigation: NativeStackNavigationProp<MainStackParamList, "PagesList">;
 };
 
-const BASE_URL = "valoji.com";
-
 export default function PagesListScreen({ navigation }: PagesListScreenProps) {
   const insets = useSafeAreaInsets();
 
@@ -72,13 +70,17 @@ export default function PagesListScreen({ navigation }: PagesListScreenProps) {
       let url: string;
       let message: string;
 
-      if (page.status === "published" && page.publicId) {
-        // Published waitlist - use public URL
-        url = `https://${BASE_URL}/w/${page.publicId}`;
+      if (page.status === "published" && page.publishedUrl) {
+        // Published waitlist - use the clean public URL
+        url = page.publishedUrl;
         message = "Public link copied to clipboard.";
+      } else if (page.previewUrl) {
+        // Draft waitlist - use preview URL
+        url = page.previewUrl;
+        message = "Preview link copied to clipboard.";
       } else {
-        // Draft waitlist - use preview URL with internal id
-        url = `https://${BASE_URL}/preview/${page.id}`;
+        // Fallback for older pages without previewUrl set
+        url = `https://valoji.com/preview/${page.id}`;
         message = "Preview link copied to clipboard.";
       }
 
