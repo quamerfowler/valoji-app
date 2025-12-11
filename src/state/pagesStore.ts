@@ -71,6 +71,45 @@ const buildPublishedUrl = (slug: string, shortId: string): string => {
   return `${BASE_URL}/p/${slug}-${shortId}`;
 };
 
+/**
+ * Migrate existing pages to ensure all published pages have shortId and publishedUrl,
+ * and all pages have previewUrl set.
+ * This runs once when the store is rehydrated from AsyncStorage.
+ */
+const migratePages = (pages: Page[]): Page[] => {
+  return pages.map(page => {
+    let needsUpdate = false;
+    const updates: Partial<Page> = {};
+
+    // Ensure previewUrl is set for all pages
+    if (!page.previewUrl) {
+      updates.previewUrl = buildPreviewUrl(page.id);
+      needsUpdate = true;
+    }
+
+    // For published pages, ensure shortId and publishedUrl are set
+    if (page.status === "published") {
+      if (!page.shortId) {
+        updates.shortId = generateShortId(7);
+        needsUpdate = true;
+      }
+
+      const shortIdToUse = updates.shortId || page.shortId;
+      const slugToUse = page.slug || generateSlug(page.name);
+
+      if (!page.publishedUrl && shortIdToUse) {
+        updates.publishedUrl = buildPublishedUrl(slugToUse, shortIdToUse);
+        needsUpdate = true;
+      }
+    }
+
+    if (needsUpdate) {
+      return { ...page, ...updates };
+    }
+    return page;
+  });
+};
+
 const usePagesStore = create<PagesStore>()(
   persist(
     (set, get) => ({
@@ -250,6 +289,25 @@ const usePagesStore = create<PagesStore>()(
       name: "waitlist-pages",
       storage: createJSONStorage(() => AsyncStorage),
       partialize: (state) => ({ pages: state.pages }),
+      onRehydrateStorage: () => {
+        // This runs after the state is rehydrated from AsyncStorage
+        return (state, error) => {
+          if (error) {
+            console.error("Failed to rehydrate pages store:", error);
+            return;
+          }
+          if (state && state.pages && state.pages.length > 0) {
+            // Run migration for existing pages
+            const migratedPages = migratePages(state.pages);
+            // Check if any pages were actually migrated
+            const hasMigrations = migratedPages.some((p, i) => p !== state.pages[i]);
+            if (hasMigrations) {
+              // Update state with migrated pages
+              usePagesStore.setState({ pages: migratedPages });
+            }
+          }
+        };
+      },
     }
   )
 );

@@ -73,6 +73,7 @@ src/
   - `slug` = URL-friendly version of waitlist name (e.g., "build-apps-with-ai")
   - `shortId` = 7-char alphanumeric ID for uniqueness (e.g., "a93kf2x")
 - URLs are stable: once generated, shortId is reused even if page is re-published
+- **Migration**: On app load, existing published pages without shortId/publishedUrl are automatically backfilled
 
 ### Subscriber
 - id, pageId, email, createdAt
