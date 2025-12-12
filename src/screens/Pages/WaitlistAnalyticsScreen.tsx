@@ -418,7 +418,7 @@ export default function WaitlistAnalyticsScreen({
               Demand Signals
             </Text>
             <Text className="text-xs text-neutral-400 mb-3">
-              Out of {demandSignals.signups} total signups
+              Percent of signups
             </Text>
 
             {/* 1. Visitors - context only */}
@@ -518,42 +518,42 @@ export default function WaitlistAnalyticsScreen({
             {/* Verdict */}
             <View
               className={`p-5 rounded-xl items-center ${
-                verdict === "BUILD"
+                verdict === "LOW_RISK"
                   ? "bg-emerald-50"
-                  : verdict === "DONT_BUILD"
+                  : verdict === "HIGH_RISK"
                   ? "bg-red-50"
                   : "bg-amber-50"
               }`}
             >
               <Text
-                className={`text-2xl font-bold ${
-                  verdict === "BUILD"
+                className={`text-lg font-bold ${
+                  verdict === "LOW_RISK"
                     ? "text-emerald-600"
-                    : verdict === "DONT_BUILD"
+                    : verdict === "HIGH_RISK"
                     ? "text-red-600"
                     : "text-amber-600"
                 }`}
               >
-                {verdict === "BUILD"
-                  ? "BUILD"
-                  : verdict === "DONT_BUILD"
-                  ? "DON'T BUILD"
-                  : "BORDERLINE"}
+                {verdict === "LOW_RISK"
+                  ? "Low Risk to Build"
+                  : verdict === "HIGH_RISK"
+                  ? "High Risk to Build"
+                  : "Medium Risk to Build"}
               </Text>
               <Text
                 className={`text-xs mt-1 text-center ${
-                  verdict === "BUILD"
+                  verdict === "LOW_RISK"
                     ? "text-emerald-600"
-                    : verdict === "DONT_BUILD"
+                    : verdict === "HIGH_RISK"
                     ? "text-red-600"
                     : "text-amber-600"
                 }`}
               >
-                {verdict === "BUILD"
-                  ? "Real demand detected. Worth building."
-                  : verdict === "DONT_BUILD"
-                  ? "Not enough willingness to pay."
-                  : "Reframe audience or problem."}
+                {verdict === "LOW_RISK"
+                  ? "Demand signals meet validation thresholds."
+                  : verdict === "HIGH_RISK"
+                  ? "Willingness to pay is below the validation threshold."
+                  : "Demand signals are mixed. Outcome depends on execution."}
               </Text>
             </View>
           </View>

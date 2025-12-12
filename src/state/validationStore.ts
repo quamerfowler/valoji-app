@@ -12,7 +12,7 @@ import {
 import { v4 as uuidv4 } from "uuid";
 
 // ============================================
-// Validation Thresholds (Build vs Kill)
+// Validation Thresholds (Risk Assessment)
 // ============================================
 
 export const VALIDATION_THRESHOLDS = {
@@ -21,7 +21,7 @@ export const VALIDATION_THRESHOLDS = {
   willingToPay: 0.05, // 5% must be willing to pay
 };
 
-export type ValidationVerdict = "BUILD" | "DONT_BUILD" | "BORDERLINE";
+export type ValidationVerdict = "LOW_RISK" | "HIGH_RISK" | "MEDIUM_RISK";
 
 // ============================================
 // State Types
@@ -317,20 +317,20 @@ const useValidationStore = create<ValidationStore>()(
         const willingToPayPass =
           signals.willingToPayPercent >= VALIDATION_THRESHOLDS.willingToPay * 100;
 
-        // Decision logic:
-        // - If all three pass → BUILD
-        // - If willingness to pay fails → DON'T BUILD
-        // - If willingness to pay passes but others fail → BORDERLINE
+        // Risk assessment logic:
+        // - If all three pass → LOW_RISK
+        // - If willingness to pay fails → HIGH_RISK
+        // - If willingness to pay passes but others fail → MEDIUM_RISK
 
         if (!willingToPayPass) {
-          return "DONT_BUILD";
+          return "HIGH_RISK";
         }
 
         if (activeProblemPass && highPainPass && willingToPayPass) {
-          return "BUILD";
+          return "LOW_RISK";
         }
 
-        return "BORDERLINE";
+        return "MEDIUM_RISK";
       },
 
       clearError: () => {
