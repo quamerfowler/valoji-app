@@ -15,9 +15,10 @@ interface SubscribersState {
 }
 
 interface SubscribersActions {
-  getSubscribersByPageId: (pageId: string) => Subscriber[];
+  getSubscribersByPageId: (pageId: string, excludeTest?: boolean) => Subscriber[];
+  getRealSubscribersByPageId: (pageId: string) => Subscriber[];
   getMessagesByPageId: (pageId: string) => Message[];
-  addSubscriber: (pageId: string, email: string, name?: string, phone?: string) => Promise<boolean>;
+  addSubscriber: (pageId: string, email: string, name?: string, phone?: string, isTest?: boolean) => Promise<{ success: boolean; subscriberId?: string }>;
   sendMessage: (pageId: string, data: MessageFormData) => Promise<{ success: boolean; sent?: number; error?: string }>;
   clearError: () => void;
 }
@@ -38,9 +39,15 @@ const useSubscribersStore = create<SubscribersStore>()(
       isSending: false,
       error: null,
 
-      getSubscribersByPageId: (pageId: string) => {
+      getSubscribersByPageId: (pageId: string, excludeTest: boolean = false) => {
         return get().subscribers
-          .filter(s => s.pageId === pageId)
+          .filter(s => s.pageId === pageId && (!excludeTest || !s.isTest))
+          .sort((a, b) => b.createdAt - a.createdAt);
+      },
+
+      getRealSubscribersByPageId: (pageId: string) => {
+        return get().subscribers
+          .filter(s => s.pageId === pageId && !s.isTest)
           .sort((a, b) => b.createdAt - a.createdAt);
       },
 
@@ -50,34 +57,36 @@ const useSubscribersStore = create<SubscribersStore>()(
           .sort((a, b) => b.sentAt - a.sentAt);
       },
 
-      addSubscriber: async (pageId: string, email: string, name?: string, phone?: string) => {
+      addSubscriber: async (pageId: string, email: string, name?: string, phone?: string, isTest: boolean = false) => {
         set({ isLoading: true, error: null });
 
         const normalizedEmail = email.toLowerCase().trim();
 
         if (!isValidEmail(normalizedEmail)) {
           set({ isLoading: false, error: "Please enter a valid email address" });
-          return false;
+          return { success: false };
         }
 
-        // Check for duplicate
+        // Check for duplicate (only among same isTest type)
         const existingSubscriber = get().subscribers.find(
-          s => s.pageId === pageId && s.email === normalizedEmail
+          s => s.pageId === pageId && s.email === normalizedEmail && s.isTest === isTest
         );
 
         if (existingSubscriber) {
           // Idempotent - treat as success but don't create duplicate
           set({ isLoading: false, error: null });
-          return true;
+          return { success: true, subscriberId: existingSubscriber.id };
         }
 
+        const subscriberId = uuidv4();
         const newSubscriber: Subscriber = {
-          id: uuidv4(),
+          id: subscriberId,
           pageId,
           email: normalizedEmail,
           createdAt: Date.now(),
           name: name?.trim() || undefined,
           phone: phone?.trim() || undefined,
+          isTest,
         };
 
         set(state => ({
@@ -86,10 +95,12 @@ const useSubscribersStore = create<SubscribersStore>()(
           error: null,
         }));
 
-        // Increment subscriber count on page
-        usePagesStore.getState().incrementSubscriberCount(pageId);
+        // Only increment subscriber count for real submissions
+        if (!isTest) {
+          usePagesStore.getState().incrementSubscriberCount(pageId);
+        }
 
-        return true;
+        return { success: true, subscriberId };
       },
 
       sendMessage: async (pageId: string, data: MessageFormData) => {

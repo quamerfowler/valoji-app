@@ -1088,6 +1088,71 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
             )}
           </View>
 
+          {/* Testing Section */}
+          {isEditing && existingPage && (
+            <View className="mt-6 bg-neutral-50 rounded-xl p-4">
+              <Text className="text-sm font-semibold text-neutral-700 mb-3">
+                Testing
+              </Text>
+              <View className="gap-2">
+                <Pressable
+                  onPress={() => {
+                    navigation.navigate("PageFullPreview", {
+                      name: formData.name,
+                      headline: formData.headline,
+                      subheadline: formData.subheadline,
+                      buttonLabel: formData.buttonLabel,
+                      primaryColor: formData.primaryColor,
+                      logoUrl,
+                      socialHandle,
+                      socialUrl,
+                      bottomImageUrl,
+                      showLogo,
+                      showBottomImage,
+                      collectName,
+                      collectPhone,
+                    });
+                  }}
+                  className="bg-white border border-neutral-200 rounded-xl py-3 px-4 flex-row items-center justify-center active:bg-neutral-50"
+                >
+                  <Ionicons name="eye-outline" size={18} color="#525252" />
+                  <Text className="text-neutral-700 font-medium text-sm ml-2">
+                    Preview Landing Page
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => {
+                    navigation.navigate("TestFlow", {
+                      pageId: existingPage.id,
+                      name: formData.name,
+                      headline: formData.headline,
+                      subheadline: formData.subheadline,
+                      buttonLabel: formData.buttonLabel,
+                      primaryColor: formData.primaryColor,
+                      logoUrl,
+                      socialHandle,
+                      socialUrl,
+                      bottomImageUrl,
+                      showLogo,
+                      showBottomImage,
+                      collectName,
+                      collectPhone,
+                    });
+                  }}
+                  className="bg-white border border-neutral-200 rounded-xl py-3 px-4 flex-row items-center justify-center active:bg-neutral-50"
+                >
+                  <Ionicons name="flask-outline" size={18} color="#525252" />
+                  <Text className="text-neutral-700 font-medium text-sm ml-2">
+                    Test Full Flow
+                  </Text>
+                </Pressable>
+              </View>
+              <Text className="text-xs text-neutral-400 mt-2 text-center">
+                Test submissions are excluded from analytics
+              </Text>
+            </View>
+          )}
+
           <View style={{ height: insets.bottom + 20 }} />
         </ScrollView>
       </KeyboardAvoidingView>

@@ -36,6 +36,7 @@ export interface Subscriber {
   createdAt: number; // Unix timestamp
   name?: string;
   phone?: string;
+  isTest?: boolean; // Test submissions excluded from analytics
 }
 
 export interface Message {
@@ -254,5 +255,29 @@ export type MainStackParamList = {
     showBottomImage: boolean;
     collectName: boolean;
     collectPhone: boolean;
+  };
+  TestFlow: {
+    pageId: string;
+    name: string;
+    headline: string;
+    subheadline: string;
+    buttonLabel: string;
+    primaryColor: string;
+    logoUrl: string;
+    socialHandle: string;
+    socialUrl: string;
+    bottomImageUrl: string;
+    showLogo: boolean;
+    showBottomImage: boolean;
+    collectName: boolean;
+    collectPhone: boolean;
+  };
+  DemandCheck: {
+    pageId: string;
+    subscriberId: string;
+    isTest: boolean;
+  };
+  ValidationConfirmation: {
+    isTest: boolean;
   };
 };

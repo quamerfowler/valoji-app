@@ -172,8 +172,9 @@ export default function WaitlistAnalyticsScreen({
   const getPageById = usePagesStore(s => s.getPageById);
   const page = getPageById(pageId);
 
-  const getSubscribersByPageId = useSubscribersStore(s => s.getSubscribersByPageId);
-  const subscribers = getSubscribersByPageId(pageId);
+  // Use getRealSubscribersByPageId to exclude test submissions
+  const getRealSubscribersByPageId = useSubscribersStore(s => s.getRealSubscribersByPageId);
+  const subscribers = getRealSubscribersByPageId(pageId);
 
   // Validation store hooks
   const getDemandSignals = useValidationStore(s => s.getDemandSignals);

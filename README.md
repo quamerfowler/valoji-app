@@ -140,16 +140,16 @@ src/
 - demandCheckStarted (began Step 2 form)
 - demandCheckCompleted (finished Step 2 form)
 
-### Validation Thresholds (Build vs Kill Decision)
+### Validation Thresholds (Risk Assessment)
 All percentages calculated from **total signups** (not completions):
 - Active problem: ≥ 40% → good sign
 - High pain: ≥ 25% → good sign
 - Willing to pay: ≥ 5% → green light
 
-**Verdict Logic:**
-- All three pass → **BUILD**
-- Willing to pay fails → **DON'T BUILD**
-- Willing to pay passes but others fail → **BORDERLINE** (reframe audience/problem)
+**Risk Assessment Logic:**
+- All three pass → **Low Risk to Build**
+- Willing to pay fails → **High Risk to Build**
+- Willing to pay passes but others fail → **Medium Risk to Build**
 
 ## Screens
 
@@ -157,10 +157,14 @@ All percentages calculated from **total signups** (not completions):
 2. **SignupScreen** - Create new account
 3. **PagesListScreen** - View all your waitlist pages
 4. **PageEditorScreen** - Create/edit landing pages with live preview and branding options
+   - Testing section with "Preview Landing Page" and "Test Full Flow" buttons
 5. **PageFullPreviewScreen** - Full-page preview of landing page with current form values (unsaved changes included)
 6. **SubscribersMessagingScreen** - View subscribers, analytics summary, and send messages with rich text editor
 7. **EmailPreviewScreen** - Preview HTML email before sending (WebView)
 8. **WaitlistAnalyticsScreen** - Detailed analytics with bar chart visualization and VALOJI demand funnel
+9. **TestFlowScreen** - Test mode landing page for simulating full signup flow (test data excluded from analytics)
+10. **DemandCheckScreen** - Part 2 demand validation questions with progress bar
+11. **ValidationConfirmationScreen** - Final confirmation after completing demand check
 
 ## Current Implementation
 
