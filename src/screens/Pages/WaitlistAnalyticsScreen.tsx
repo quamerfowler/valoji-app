@@ -5,7 +5,7 @@ import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { RouteProp } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 import { format, startOfDay, subDays, startOfMonth, subMonths } from "date-fns";
-import { MainStackParamList, AudienceType } from "../../types/models";
+import { MainStackParamList } from "../../types/models";
 import usePagesStore from "../../state/pagesStore";
 import useSubscribersStore from "../../state/subscribersStore";
 import useValidationStore, {
@@ -66,47 +66,67 @@ const SimpleBarChart = ({ data }: { data: ChartDataPoint[] }) => {
   );
 };
 
-// Signal row component for demand signals
-interface SignalRowProps {
+// Demand ladder row component - unified signal row
+interface LadderRowProps {
   label: string;
+  sublabel: string;
   count: number;
-  percent: number;
+  percent?: number; // undefined for context-only rows
   threshold?: number;
   isLast?: boolean;
+  showPercent?: boolean;
 }
 
-const SignalRow = ({ label, count, percent, threshold, isLast }: SignalRowProps) => {
-  const passesThreshold = threshold !== undefined ? percent >= threshold : undefined;
+const LadderRow = ({
+  label,
+  sublabel,
+  count,
+  percent,
+  threshold,
+  isLast,
+  showPercent = true,
+}: LadderRowProps) => {
+  const passesThreshold =
+    threshold !== undefined && percent !== undefined
+      ? percent >= threshold
+      : undefined;
 
   return (
-    <View className={`flex-row items-center justify-between py-2.5 ${!isLast ? "border-b border-neutral-50" : ""}`}>
-      <View className="flex-1 mr-3">
-        <Text className="text-sm text-neutral-700">{label}</Text>
-      </View>
-      <View className="flex-row items-center">
-        <Text className="text-sm text-neutral-500 mr-2">{count}</Text>
-        <View
-          className={`px-2 py-0.5 rounded ${
-            passesThreshold === true
-              ? "bg-emerald-50"
-              : passesThreshold === false
-              ? "bg-red-50"
-              : "bg-neutral-50"
-          }`}
-        >
-          <Text
-            className={`text-xs font-semibold ${
-              passesThreshold === true
-                ? "text-emerald-600"
-                : passesThreshold === false
-                ? "text-red-600"
-                : "text-neutral-600"
-            }`}
-          >
-            {percent.toFixed(1)}%
+    <View
+      className={`py-3 ${!isLast ? "border-b border-neutral-100" : ""}`}
+    >
+      <View className="flex-row items-center justify-between mb-0.5">
+        <Text className="text-sm font-medium text-neutral-800">{label}</Text>
+        <View className="flex-row items-center">
+          <Text className="text-sm font-semibold text-neutral-900 mr-2">
+            {count}
           </Text>
+          {showPercent && percent !== undefined && (
+            <View
+              className={`px-2 py-0.5 rounded ${
+                passesThreshold === true
+                  ? "bg-emerald-50"
+                  : passesThreshold === false
+                  ? "bg-red-50"
+                  : "bg-neutral-100"
+              }`}
+            >
+              <Text
+                className={`text-xs font-semibold ${
+                  passesThreshold === true
+                    ? "text-emerald-600"
+                    : passesThreshold === false
+                    ? "text-red-600"
+                    : "text-neutral-600"
+                }`}
+              >
+                {percent.toFixed(0)}%
+              </Text>
+            </View>
+          )}
         </View>
       </View>
+      <Text className="text-xs text-neutral-400">{sublabel}</Text>
     </View>
   );
 };
@@ -248,26 +268,6 @@ export default function WaitlistAnalyticsScreen({
     return getValidationVerdict(demandSignals);
   }, [demandSignals, getValidationVerdict]);
 
-  // Get top audience types (sorted by count)
-  const topAudienceTypes = useMemo(() => {
-    const entries = Object.entries(demandSignals.audienceBreakdown) as [AudienceType, number][];
-    return entries
-      .filter(([_, count]) => count > 0)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 4);
-  }, [demandSignals.audienceBreakdown]);
-
-  // Audience type labels
-  const audienceLabels: Record<AudienceType, string> = {
-    founder: "Founders",
-    creator: "Creators",
-    student: "Students",
-    parent: "Parents",
-    professional: "Professionals",
-    freelancer: "Freelancers",
-    other: "Other",
-  };
-
   if (!page) {
     return (
       <View className="flex-1 bg-white items-center justify-center">
@@ -372,7 +372,7 @@ export default function WaitlistAnalyticsScreen({
           )}
         </View>
 
-        {/* Summary Stats */}
+        {/* Summary Stats - with operational metrics */}
         <View className="bg-white rounded-xl p-4">
           <Text className="text-base font-semibold text-neutral-900 mb-4">
             Summary
@@ -392,183 +392,97 @@ export default function WaitlistAnalyticsScreen({
                   : "0"}
               </Text>
             </View>
+            <View className="flex-1 min-w-[45%] bg-neutral-50 rounded-lg p-3">
+              <Text className="text-xs text-neutral-500 mb-1">Demand Check Started</Text>
+              <Text className="text-2xl font-bold text-neutral-900">
+                {demandSignals.demandCheckStarted}
+              </Text>
+            </View>
+            <View className="flex-1 min-w-[45%] bg-neutral-50 rounded-lg p-3">
+              <Text className="text-xs text-neutral-500 mb-1">Demand Check Completed</Text>
+              <Text className="text-2xl font-bold text-neutral-900">
+                {demandSignals.demandCheckCompleted}
+              </Text>
+            </View>
           </View>
         </View>
 
         {/* ============================================ */}
-        {/* DEMAND FUNNEL - VALOJI Validation Analytics */}
+        {/* DEMAND SIGNALS - Single Unified Ladder */}
         {/* ============================================ */}
 
         <View className="mt-6">
-          <Text className="text-lg font-bold text-neutral-900 mb-4">
-            Demand Funnel
-          </Text>
-
-          {/* Funnel Stages */}
+          {/* Demand Signals - Single Ladder */}
           <View className="bg-white rounded-xl p-4 mb-4">
-            <Text className="text-sm font-semibold text-neutral-700 mb-3">
-              Funnel Stages
-            </Text>
-
-            {/* Stage 1: Visitors */}
-            <View className="mb-3">
-              <View className="flex-row justify-between items-center mb-1">
-                <Text className="text-sm text-neutral-600">Visitors</Text>
-                <Text className="text-sm font-semibold text-neutral-900">
-                  {demandSignals.visitors}
-                </Text>
-              </View>
-              <View className="h-2 bg-neutral-100 rounded-full overflow-hidden">
-                <View
-                  className="h-full bg-neutral-400 rounded-full"
-                  style={{ width: "100%" }}
-                />
-              </View>
-              <Text className="text-xs text-neutral-400 mt-1">
-                Landing page exposure
-              </Text>
-            </View>
-
-            {/* Stage 2: Signups */}
-            <View className="mb-3">
-              <View className="flex-row justify-between items-center mb-1">
-                <Text className="text-sm text-neutral-600">Signups (Interested)</Text>
-                <Text className="text-sm font-semibold text-neutral-900">
-                  {demandSignals.signups}
-                </Text>
-              </View>
-              <View className="h-2 bg-neutral-100 rounded-full overflow-hidden">
-                <View
-                  className="h-full bg-indigo-400 rounded-full"
-                  style={{
-                    width: demandSignals.visitors > 0
-                      ? `${Math.min((demandSignals.signups / demandSignals.visitors) * 100, 100)}%`
-                      : "0%",
-                  }}
-                />
-              </View>
-              <Text className="text-xs text-neutral-400 mt-1">
-                Curious enough to sign up
-              </Text>
-            </View>
-
-            {/* Stage 3: Demand Check Started */}
-            <View className="mb-3">
-              <View className="flex-row justify-between items-center mb-1">
-                <Text className="text-sm text-neutral-600">Demand Check Started</Text>
-                <Text className="text-sm font-semibold text-neutral-900">
-                  {demandSignals.demandCheckStarted}
-                </Text>
-              </View>
-              <View className="h-2 bg-neutral-100 rounded-full overflow-hidden">
-                <View
-                  className="h-full bg-indigo-500 rounded-full"
-                  style={{
-                    width: demandSignals.signups > 0
-                      ? `${Math.min((demandSignals.demandCheckStarted / demandSignals.signups) * 100, 100)}%`
-                      : "0%",
-                  }}
-                />
-              </View>
-              <Text className="text-xs text-neutral-400 mt-1">
-                Began the 60-second form
-              </Text>
-            </View>
-
-            {/* Stage 4: Demand Check Completed */}
-            <View>
-              <View className="flex-row justify-between items-center mb-1">
-                <Text className="text-sm text-neutral-600">Demand Check Completed</Text>
-                <Text className="text-sm font-semibold text-neutral-900">
-                  {demandSignals.demandCheckCompleted}
-                </Text>
-              </View>
-              <View className="h-2 bg-neutral-100 rounded-full overflow-hidden">
-                <View
-                  className="h-full bg-indigo-600 rounded-full"
-                  style={{
-                    width: demandSignals.demandCheckStarted > 0
-                      ? `${Math.min((demandSignals.demandCheckCompleted / demandSignals.demandCheckStarted) * 100, 100)}%`
-                      : "0%",
-                  }}
-                />
-              </View>
-              <Text className="text-xs text-neutral-400 mt-1">
-                Finished the demand check
-              </Text>
-            </View>
-          </View>
-
-          {/* Demand Signals Section */}
-          <View className="bg-white rounded-xl p-4 mb-4">
-            <Text className="text-sm font-semibold text-neutral-700 mb-1">
+            <Text className="text-base font-semibold text-neutral-900 mb-1">
               Demand Signals
             </Text>
-            <Text className="text-xs text-neutral-400 mb-4">
+            <Text className="text-xs text-neutral-400 mb-3">
               Out of {demandSignals.signups} total signups
             </Text>
 
-            {/* Audience Type */}
-            {topAudienceTypes.length > 0 && (
-              <View className="mb-4 pb-4 border-b border-neutral-100">
-                <Text className="text-xs font-medium text-neutral-500 mb-2">
-                  Audience Type
-                </Text>
-                <View className="flex-row flex-wrap gap-2">
-                  {topAudienceTypes.map(([type, count]) => (
-                    <View
-                      key={type}
-                      className="bg-neutral-50 px-3 py-1.5 rounded-full"
-                    >
-                      <Text className="text-xs text-neutral-700">
-                        {audienceLabels[type]} ({count})
-                      </Text>
-                    </View>
-                  ))}
-                </View>
-              </View>
-            )}
+            {/* 1. Visitors - context only */}
+            <LadderRow
+              label="Visitors"
+              sublabel="Landing page exposure"
+              count={demandSignals.visitors}
+              showPercent={false}
+            />
 
-            {/* Signal: Active Problem */}
-            <SignalRow
+            {/* 2. Signups - establishes denominator */}
+            <LadderRow
+              label="Signups (Interested)"
+              sublabel="Curious enough to sign up"
+              count={demandSignals.signups}
+              showPercent={false}
+            />
+
+            {/* 3. Active Problem - validation threshold 40% */}
+            <LadderRow
               label="Actively dealing with the problem"
+              sublabel="Reality check"
               count={demandSignals.activeProblemCount}
               percent={demandSignals.activeProblemPercent}
               threshold={VALIDATION_THRESHOLDS.activeProblem * 100}
             />
 
-            {/* Signal: High Pain */}
-            <SignalRow
+            {/* 4. High Pain - validation threshold 25% */}
+            <LadderRow
               label="High pain / urgent"
+              sublabel="Severity check"
               count={demandSignals.highPainCount}
               percent={demandSignals.highPainPercent}
               threshold={VALIDATION_THRESHOLDS.highPain * 100}
             />
 
-            {/* Signal: Motivated */}
-            <SignalRow
+            {/* 5. Actively Looking - motivation signal */}
+            <LadderRow
               label="Actively looking for a solution"
+              sublabel="Motivation signal"
               count={demandSignals.activelyLookingCount}
               percent={demandSignals.activelyLookingPercent}
             />
 
-            {/* Signal: Tried Before */}
-            <SignalRow
+            {/* 6. Tried Before - action signal */}
+            <LadderRow
               label="Tried to solve before"
+              sublabel="Action signal"
               count={demandSignals.triedBeforeCount}
               percent={demandSignals.triedBeforePercent}
             />
 
-            {/* Signal: Intent */}
-            <SignalRow
+            {/* 7. Wants Early Access - intent signal */}
+            <LadderRow
               label="Wants early access"
+              sublabel="Intent signal"
               count={demandSignals.wantsEarlyAccessCount}
               percent={demandSignals.wantsEarlyAccessPercent}
             />
 
-            {/* Signal: Willing to Pay */}
-            <SignalRow
+            {/* 8. Willing to Pay - truth signal, validation threshold 5% */}
+            <LadderRow
               label="Willing to pay"
+              sublabel="Truth signal"
               count={demandSignals.willingToPayCount}
               percent={demandSignals.willingToPayPercent}
               threshold={VALIDATION_THRESHOLDS.willingToPay * 100}
@@ -576,13 +490,10 @@ export default function WaitlistAnalyticsScreen({
             />
           </View>
 
-          {/* Validation Tester / Verdict */}
+          {/* Validation Tester / Verdict - The Conclusion */}
           <View className="bg-white rounded-xl p-4">
-            <Text className="text-sm font-semibold text-neutral-700 mb-1">
+            <Text className="text-base font-semibold text-neutral-900 mb-4">
               Validation Tester
-            </Text>
-            <Text className="text-xs text-neutral-400 mb-4">
-              Out of {demandSignals.signups} total signups
             </Text>
 
             {/* Threshold Checks */}
@@ -606,7 +517,7 @@ export default function WaitlistAnalyticsScreen({
 
             {/* Verdict */}
             <View
-              className={`p-4 rounded-xl items-center ${
+              className={`p-5 rounded-xl items-center ${
                 verdict === "BUILD"
                   ? "bg-emerald-50"
                   : verdict === "DONT_BUILD"
