@@ -17,6 +17,12 @@ A Linktree-style mobile app for creating waitlist landing pages. Create beautifu
   - Per-waitlist analytics (today, last 7 days, this month, all time)
   - Bar chart visualization of subscriber trends
   - Average signups per day
+  - **VALOJI Demand Funnel**: Advanced demand validation analytics
+    - Funnel stages: Visitors → Signups → Demand Check Started → Completed
+    - Demand signals with percentages (calculated from total signups)
+    - Audience type breakdown (Founders, Creators, Students, etc.)
+    - Key signals: Active problem, High pain, Actively looking, Tried before, Wants early access, Willing to pay
+    - Validation verdict: BUILD / DON'T BUILD / BORDERLINE based on thresholds
 - **Email Campaigns**: Send rich-text broadcast emails to all subscribers with batched delivery
   - **Rich text editor** with formatting toolbar (bold, italic, underline, headings, lists, quotes, links)
   - **HTML email output** styled like Substack newsletters
@@ -62,7 +68,8 @@ src/
 │   ├── authStore.ts
 │   ├── pagesStore.ts
 │   ├── subscribersStore.ts
-│   └── campaignStore.ts     # Campaign & batch management with background worker
+│   ├── campaignStore.ts     # Campaign & batch management with background worker
+│   └── validationStore.ts   # VALOJI demand validation data & signals
 ├── api/                 # Backend API services
 │   └── email-provider.ts    # Email provider abstraction layer
 ├── types/
@@ -119,6 +126,31 @@ src/
 - retryCount (max 3 retries)
 - createdAt, processedAt
 
+### ValidationResponse (VALOJI Demand Validation)
+- id, subscriberId, pageId
+- createdAt, completedAt
+- **Audience**: audienceType (founder, creator, student, parent, professional, freelancer, other)
+- **Problem signals**: hasActiveProblem, painLevel (low/medium/high), isActivelyLooking, hasTriedBefore
+- **Intent signals**: intentLevel (browse/notify/early_access), willingToPay
+
+### PageAnalytics (VALOJI Funnel Tracking)
+- pageId
+- visitors (landing page views)
+- signups (email submissions)
+- demandCheckStarted (began Step 2 form)
+- demandCheckCompleted (finished Step 2 form)
+
+### Validation Thresholds (Build vs Kill Decision)
+All percentages calculated from **total signups** (not completions):
+- Active problem: ≥ 40% → good sign
+- High pain: ≥ 25% → good sign
+- Willing to pay: ≥ 5% → green light
+
+**Verdict Logic:**
+- All three pass → **BUILD**
+- Willing to pay fails → **DON'T BUILD**
+- Willing to pay passes but others fail → **BORDERLINE** (reframe audience/problem)
+
 ## Screens
 
 1. **LoginScreen** - Email/password authentication
@@ -128,7 +160,7 @@ src/
 5. **PageFullPreviewScreen** - Full-page preview of landing page with current form values (unsaved changes included)
 6. **SubscribersMessagingScreen** - View subscribers, analytics summary, and send messages with rich text editor
 7. **EmailPreviewScreen** - Preview HTML email before sending (WebView)
-8. **WaitlistAnalyticsScreen** - Detailed analytics with bar chart visualization
+8. **WaitlistAnalyticsScreen** - Detailed analytics with bar chart visualization and VALOJI demand funnel
 
 ## Current Implementation
 

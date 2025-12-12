@@ -167,6 +167,58 @@ export interface UserDailyEmailUsage {
   lastUpdated: number;
 }
 
+// ============================================
+// VALOJI Demand Validation Types
+// ============================================
+
+export type AudienceType =
+  | "founder"
+  | "creator"
+  | "student"
+  | "parent"
+  | "professional"
+  | "freelancer"
+  | "other";
+
+export type PainLevel = "low" | "medium" | "high";
+
+export type IntentLevel = "browse" | "notify" | "early_access";
+
+/**
+ * ValidationResponse - Captures demand validation data from Step 2 form
+ */
+export interface ValidationResponse {
+  id: string;
+  subscriberId: string;
+  pageId: string;
+  createdAt: number;
+  completedAt?: number; // When they finished the form
+
+  // Audience segmentation
+  audienceType: AudienceType;
+
+  // Problem validation signals
+  hasActiveProblem: boolean; // "Are you dealing with this right now?"
+  painLevel: PainLevel; // "How frustrating is it?"
+  isActivelyLooking: boolean; // "Are you actively looking for a solution?"
+  hasTriedBefore: boolean; // "Have you tried solving this already?"
+
+  // Intent signals
+  intentLevel: IntentLevel; // "What would you want next?"
+  willingToPay: boolean; // "If this solved your problem, would you pay?"
+}
+
+/**
+ * PageAnalytics - Aggregated analytics for a page
+ */
+export interface PageAnalytics {
+  pageId: string;
+  visitors: number; // Landing page views
+  signups: number; // Email submissions (Step 1)
+  demandCheckStarted: number; // Started Step 2 form
+  demandCheckCompleted: number; // Completed Step 2 form
+}
+
 // Navigation types
 export type RootStackParamList = {
   Auth: undefined;
