@@ -10,6 +10,7 @@ A Linktree-style mobile app for creating waitlist landing pages. Create beautifu
   - Social media integration with tappable links
   - **Custom color picker**: Choose from preset colors or use a rainbow color wheel modal with brightness slider and HEX input
   - Optional name and phone collection
+  - **Explainer video**: Optionally embed a YouTube video that plays inline (no redirect)
   - Bottom promo image upload via image picker
   - **Full-page preview** before publishing
 - **Manage Subscribers**: View all subscribers with their details

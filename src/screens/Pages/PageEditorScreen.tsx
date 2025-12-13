@@ -120,6 +120,25 @@ const hexToHsl = (hex: string): { h: number; s: number; l: number } => {
   return { h, s: s * 100, l: l * 100 };
 };
 
+// Parse YouTube URL and extract video ID
+const parseYouTubeUrl = (url: string): string | null => {
+  if (!url) return null;
+
+  // Standard YouTube URL: https://www.youtube.com/watch?v=VIDEO_ID
+  const standardMatch = url.match(/(?:youtube\.com\/watch\?v=|youtube\.com\/watch\?.+&v=)([a-zA-Z0-9_-]{11})/);
+  if (standardMatch) return standardMatch[1];
+
+  // Short YouTube URL: https://youtu.be/VIDEO_ID
+  const shortMatch = url.match(/youtu\.be\/([a-zA-Z0-9_-]{11})/);
+  if (shortMatch) return shortMatch[1];
+
+  // Embedded YouTube URL: https://www.youtube.com/embed/VIDEO_ID
+  const embedMatch = url.match(/youtube\.com\/embed\/([a-zA-Z0-9_-]{11})/);
+  if (embedMatch) return embedMatch[1];
+
+  return null;
+};
+
 export default function PageEditorScreen({ navigation, route }: PageEditorScreenProps) {
   const insets = useSafeAreaInsets();
   const { pageId } = route.params || {};
@@ -156,6 +175,12 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
   const [showBottomImage, setShowBottomImage] = useState(false);
   const [collectName, setCollectName] = useState(false);
   const [collectPhone, setCollectPhone] = useState(false);
+
+  // Explainer video state
+  const [showExplainerVideo, setShowExplainerVideo] = useState(false);
+  const [explainerVideoUrl, setExplainerVideoUrl] = useState("");
+  const [explainerVideoId, setExplainerVideoId] = useState("");
+  const [videoUrlError, setVideoUrlError] = useState("");
 
   // Segmented control state (Page 1: Signup, Page 2: Demand Check)
   type EditorSegment = "signup" | "demandCheck";
@@ -399,6 +424,12 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
       setShowBottomImage(existingPage.showBottomImage !== undefined ? existingPage.showBottomImage : false);
       setCollectName(existingPage.collectName || false);
       setCollectPhone(existingPage.collectPhone || false);
+      // Load explainer video settings
+      setShowExplainerVideo(existingPage.showExplainerVideo || false);
+      if (existingPage.explainerVideoId) {
+        setExplainerVideoId(existingPage.explainerVideoId);
+        setExplainerVideoUrl(`https://youtu.be/${existingPage.explainerVideoId}`);
+      }
       // Load demand check configuration (legacy)
       setAudienceOptions(existingPage.audienceOptions?.length ? existingPage.audienceOptions : [...DEFAULT_AUDIENCE_OPTIONS]);
       // Load new demand check config
@@ -465,6 +496,8 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
       showBottomImage,
       collectName,
       collectPhone,
+      showExplainerVideo,
+      explainerVideoId: showExplainerVideo ? explainerVideoId : "",
       audienceOptions,
       demandCheckConfig: demandCheckConfig || createDefaultDemandCheckConfig(),
     };
@@ -497,6 +530,8 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
       showBottomImage,
       collectName,
       collectPhone,
+      showExplainerVideo,
+      explainerVideoId: showExplainerVideo ? explainerVideoId : "",
       audienceOptions,
       demandCheckConfig: demandCheckConfig || createDefaultDemandCheckConfig(),
     };
@@ -630,6 +665,8 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
                       showBottomImage,
                       collectName,
                       collectPhone,
+                      showExplainerVideo,
+                      explainerVideoId,
                     });
                   }}
                   className="flex-row items-center justify-center py-3 mb-6 bg-neutral-900 rounded-xl active:bg-neutral-800"
@@ -1116,6 +1153,89 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
             </View>
           </View>
 
+          {/* Explainer Video Section */}
+          <View className="bg-neutral-50 rounded-2xl p-4 mb-6">
+            <Text className="text-xs font-semibold text-neutral-400 uppercase tracking-wide mb-3">
+              Explainer Video (Optional)
+            </Text>
+
+            {/* Show Explainer Video Toggle */}
+            <View className="flex-row items-center justify-between mb-4">
+              <View className="flex-1 mr-3">
+                <Text className="text-sm font-medium text-neutral-700">Show explainer video</Text>
+                <Text className="text-xs text-neutral-500 mt-0.5">Embed a YouTube video on your signup page</Text>
+              </View>
+              <Switch
+                value={showExplainerVideo}
+                onValueChange={(value) => {
+                  setShowExplainerVideo(value);
+                  if (!value) {
+                    setExplainerVideoUrl("");
+                    setExplainerVideoId("");
+                    setVideoUrlError("");
+                  }
+                }}
+                trackColor={{ false: "#D1D5DB", true: "#6366F1" }}
+                thumbColor="#FFFFFF"
+              />
+            </View>
+
+            {/* YouTube URL Input - Only show when toggle is ON */}
+            {showExplainerVideo && (
+              <View>
+                <Text className="text-sm font-medium text-neutral-700 mb-2">YouTube URL</Text>
+                <TextInput
+                  className={`bg-white border rounded-xl px-4 py-3 text-base text-neutral-900 ${
+                    videoUrlError ? "border-red-300" : "border-neutral-200"
+                  }`}
+                  placeholder="https://youtube.com/watch?v=... or https://youtu.be/..."
+                  placeholderTextColor="#9CA3AF"
+                  value={explainerVideoUrl}
+                  onChangeText={(text) => {
+                    setExplainerVideoUrl(text);
+                    setVideoUrlError("");
+                    const videoId = parseYouTubeUrl(text);
+                    if (text && !videoId) {
+                      setVideoUrlError("Please enter a valid YouTube URL");
+                      setExplainerVideoId("");
+                    } else {
+                      setExplainerVideoId(videoId || "");
+                    }
+                  }}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  keyboardType="url"
+                />
+                {videoUrlError ? (
+                  <Text className="text-xs text-red-500 mt-1">{videoUrlError}</Text>
+                ) : (
+                  <Text className="text-xs text-neutral-400 mt-1">
+                    Paste a YouTube or youtu.be link
+                  </Text>
+                )}
+
+                {/* Video Thumbnail Preview */}
+                {explainerVideoId && (
+                  <View className="mt-4">
+                    <Text className="text-xs font-medium text-neutral-500 mb-2">Preview</Text>
+                    <View className="rounded-xl overflow-hidden border border-neutral-200">
+                      <Image
+                        source={{ uri: `https://img.youtube.com/vi/${explainerVideoId}/hqdefault.jpg` }}
+                        className="w-full aspect-video bg-neutral-200"
+                        resizeMode="cover"
+                      />
+                      <View className="absolute inset-0 items-center justify-center">
+                        <View className="w-14 h-14 rounded-full bg-black/60 items-center justify-center">
+                          <Ionicons name="play" size={28} color="#FFFFFF" style={{ marginLeft: 3 }} />
+                        </View>
+                      </View>
+                    </View>
+                  </View>
+                )}
+              </View>
+            )}
+          </View>
+
           {/* Store Error */}
           {storeError && (
             <View className="bg-red-50 rounded-xl p-3 mb-4">
@@ -1143,6 +1263,8 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
                 socialLinkUrl={socialUrl}
                 collectName={collectName}
                 collectPhone={collectPhone}
+                showExplainerVideo={showExplainerVideo}
+                explainerVideoId={explainerVideoId}
                 isPreview={true}
                 scale="embedded"
               />
@@ -1173,6 +1295,8 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
                   showBottomImage,
                   collectName,
                   collectPhone,
+                  showExplainerVideo,
+                  explainerVideoId,
                 });
               }}
               className="flex-1 bg-white border border-neutral-300 rounded-xl py-3.5 active:bg-neutral-50"
@@ -1204,6 +1328,8 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
                     showBottomImage,
                     collectName,
                     collectPhone,
+                    showExplainerVideo,
+                    explainerVideoId,
                   });
                 }
               }}

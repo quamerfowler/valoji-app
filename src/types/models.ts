@@ -73,6 +73,9 @@ export interface Page {
   showBottomImage?: boolean;
   collectName?: boolean;
   collectPhone?: boolean;
+  // Explainer video
+  showExplainerVideo?: boolean;
+  explainerVideoId?: string; // YouTube video ID
   // Demand Check configuration
   audienceOptions?: AudienceOption[]; // Customizable Q1 options (max 6) - DEPRECATED
   demandCheckConfig?: DemandCheckConfig; // New full Demand Check configuration
@@ -287,6 +290,8 @@ export type MainStackParamList = {
     showBottomImage: boolean;
     collectName: boolean;
     collectPhone: boolean;
+    showExplainerVideo?: boolean;
+    explainerVideoId?: string;
   };
   TestFlow: {
     pageId: string;
@@ -303,6 +308,8 @@ export type MainStackParamList = {
     showBottomImage: boolean;
     collectName: boolean;
     collectPhone: boolean;
+    showExplainerVideo?: boolean;
+    explainerVideoId?: string;
   };
   DemandCheck: {
     pageId: string;

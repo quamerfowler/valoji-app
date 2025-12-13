@@ -165,6 +165,8 @@ const usePagesStore = create<PagesStore>()(
           showBottomImage: (data as any).showBottomImage !== undefined ? (data as any).showBottomImage : false,
           collectName: (data as any).collectName || false,
           collectPhone: (data as any).collectPhone || false,
+          showExplainerVideo: (data as any).showExplainerVideo || false,
+          explainerVideoId: (data as any).explainerVideoId || undefined,
           audienceOptions: (data as any).audienceOptions || undefined,
           demandCheckConfig: (data as any).demandCheckConfig || createDefaultDemandCheckConfig(),
         };

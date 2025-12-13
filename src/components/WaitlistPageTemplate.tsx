@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { View, Text, Image, TextInput, Pressable, Linking, ActivityIndicator } from "react-native";
+import { WebView } from "react-native-webview";
 
 export interface WaitlistPageTemplateProps {
   // Core fields
@@ -20,6 +21,9 @@ export interface WaitlistPageTemplateProps {
   // Form toggles
   collectName?: boolean;
   collectPhone?: boolean;
+  // Explainer video
+  showExplainerVideo?: boolean;
+  explainerVideoId?: string;
   // Preview mode (non-interactive)
   isPreview?: boolean;
   // Scale for embedded preview
@@ -46,6 +50,8 @@ export default function WaitlistPageTemplate({
   socialLinkUrl,
   collectName = false,
   collectPhone = false,
+  showExplainerVideo = false,
+  explainerVideoId,
   isPreview = true,
   scale = "full",
   onSubmit,
@@ -61,6 +67,9 @@ export default function WaitlistPageTemplate({
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+
+  // Video loading state
+  const [videoError, setVideoError] = useState(false);
 
   // Track promo image aspect ratio for proper sizing
   const [promoImageAspectRatio, setPromoImageAspectRatio] = useState<number | null>(null);
@@ -169,6 +178,83 @@ export default function WaitlistPageTemplate({
         </Text>
       ) : (
         <View style={{ height: isEmbedded ? 8 : 12 }} />
+      )}
+
+      {/* Explainer Video */}
+      {showExplainerVideo && explainerVideoId && !videoError && (
+        <View
+          style={{
+            maxWidth: 560,
+            alignSelf: "center",
+            width: "100%",
+            marginBottom: isEmbedded ? 14 : 24,
+            borderRadius: isEmbedded ? 10 : 16,
+            overflow: "hidden",
+            backgroundColor: "#000",
+          }}
+        >
+          {isPreview ? (
+            // Show thumbnail in preview mode
+            <View style={{ aspectRatio: 16 / 9, position: "relative" }}>
+              <Image
+                source={{ uri: `https://img.youtube.com/vi/${explainerVideoId}/hqdefault.jpg` }}
+                style={{ width: "100%", height: "100%" }}
+                resizeMode="cover"
+              />
+              <View
+                style={{
+                  position: "absolute",
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <View
+                  style={{
+                    width: isEmbedded ? 40 : 56,
+                    height: isEmbedded ? 40 : 56,
+                    borderRadius: isEmbedded ? 20 : 28,
+                    backgroundColor: "rgba(0,0,0,0.6)",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <View
+                    style={{
+                      width: 0,
+                      height: 0,
+                      borderLeftWidth: isEmbedded ? 12 : 16,
+                      borderTopWidth: isEmbedded ? 7 : 10,
+                      borderBottomWidth: isEmbedded ? 7 : 10,
+                      borderLeftColor: "#FFFFFF",
+                      borderTopColor: "transparent",
+                      borderBottomColor: "transparent",
+                      marginLeft: isEmbedded ? 3 : 4,
+                    }}
+                  />
+                </View>
+              </View>
+            </View>
+          ) : (
+            // Show actual video player in live mode
+            <View style={{ aspectRatio: 16 / 9 }}>
+              <WebView
+                source={{
+                  uri: `https://www.youtube.com/embed/${explainerVideoId}?playsinline=1&rel=0&modestbranding=1`,
+                }}
+                style={{ flex: 1, backgroundColor: "#000" }}
+                allowsInlineMediaPlayback={true}
+                mediaPlaybackRequiresUserAction={true}
+                javaScriptEnabled={true}
+                onError={() => setVideoError(true)}
+                onHttpError={() => setVideoError(true)}
+              />
+            </View>
+          )}
+        </View>
       )}
 
       {/* Form Card */}

@@ -31,6 +31,8 @@ export default function PageFullPreviewScreen({
     showBottomImage,
     collectName,
     collectPhone,
+    showExplainerVideo,
+    explainerVideoId,
   } = route.params;
 
   return (
@@ -71,6 +73,8 @@ export default function PageFullPreviewScreen({
           socialLinkUrl={socialUrl}
           collectName={collectName}
           collectPhone={collectPhone}
+          showExplainerVideo={showExplainerVideo}
+          explainerVideoId={explainerVideoId}
           isPreview={true}
           scale="full"
         />

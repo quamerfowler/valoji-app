@@ -40,6 +40,8 @@ export default function TestFlowScreen({
     showBottomImage,
     collectName,
     collectPhone,
+    showExplainerVideo,
+    explainerVideoId,
   } = route.params;
 
   const addSubscriber = useSubscribersStore((s) => s.addSubscriber);
@@ -131,6 +133,8 @@ export default function TestFlowScreen({
             socialLinkUrl={socialUrl}
             collectName={collectName}
             collectPhone={collectPhone}
+            showExplainerVideo={showExplainerVideo}
+            explainerVideoId={explainerVideoId}
             isPreview={false}
             scale="full"
             onSubmit={handleSubmit}
