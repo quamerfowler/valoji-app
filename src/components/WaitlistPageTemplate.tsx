@@ -432,7 +432,7 @@ export default function WaitlistPageTemplate({
       {showBottomImage && bottomPromoImageUrl && (
         <View
           style={{
-            marginTop: socialHandle ? (isEmbedded ? 8 : 12) : isEmbedded ? 16 : 24,
+            marginTop: socialHandle ? (isEmbedded ? 24 : 42) : isEmbedded ? 16 : 24,
             marginBottom: isEmbedded ? 16 : 24,
             maxWidth: 820,
             alignSelf: "center",
