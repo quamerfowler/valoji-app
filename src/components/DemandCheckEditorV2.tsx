@@ -8,11 +8,16 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withTiming,
+  interpolate,
+} from "react-native-reanimated";
 import {
   DemandQuestion,
   DemandOption,
   SignalType,
-  OptionMeaning,
   SIGNAL_TYPE_LABELS,
   MEANING_DISPLAY_LABELS,
   DemandCheckConfig,
@@ -22,6 +27,7 @@ import {
   getDefaultQuestionById,
 } from "../utils/demandCheckDefaults";
 import { v4 as uuidv4 } from "uuid";
+import { VALIDATION_THRESHOLDS } from "../state/validationStore";
 
 interface DemandCheckEditorProps {
   demandCheckConfig: DemandCheckConfig | undefined;
@@ -39,15 +45,25 @@ const SIGNAL_DESCRIPTIONS: Record<SignalType, string> = {
   TRUTH: "The ultimate validation - willingness to pay indicates real demand.",
 };
 
+// Signal tag colors - matching the screenshot style
+const SIGNAL_TAG_COLORS: Record<SignalType, { bg: string; text: string }> = {
+  AUDIENCE: { bg: "#FEF3C7", text: "#92400E" },      // Yellow/amber
+  REALITY_CHECK: { bg: "#D1FAE5", text: "#065F46" }, // Green
+  PAIN: { bg: "#FEE2E2", text: "#991B1B" },          // Red
+  URGENCY: { bg: "#FFEDD5", text: "#9A3412" },       // Orange
+  ACTION: { bg: "#DBEAFE", text: "#1E40AF" },        // Blue
+  INTENT: { bg: "#E0E7FF", text: "#3730A3" },        // Indigo
+  TRUTH: { bg: "#D1FAE5", text: "#065F46" },         // Green
+};
+
 // Info Modal Component
 interface InfoModalProps {
   visible: boolean;
   onClose: () => void;
   signalType: SignalType;
-  questionText: string;
 }
 
-const InfoModal = ({ visible, onClose, signalType, questionText }: InfoModalProps) => {
+const InfoModal = ({ visible, onClose, signalType }: InfoModalProps) => {
   return (
     <Modal
       visible={visible}
@@ -129,7 +145,7 @@ const TableRow = ({
   );
 };
 
-// Question Card with Table Layout
+// Collapsible Question Card
 interface QuestionCardProps {
   question: DemandQuestion;
   questionNumber: number;
@@ -149,130 +165,217 @@ const QuestionCard = ({
   onRemoveOption,
   onResetQuestion,
 }: QuestionCardProps) => {
+  const [isExpanded, setIsExpanded] = useState(false);
   const [showInfoModal, setShowInfoModal] = useState(false);
+  const rotateAnim = useSharedValue(0);
+
   const isAudienceQuestion = question.signalType === "AUDIENCE";
   const sortedOptions = [...question.options].sort((a, b) => a.order - b.order);
+  const tagColors = SIGNAL_TAG_COLORS[question.signalType];
+
+  const handleToggle = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setIsExpanded(!isExpanded);
+    rotateAnim.value = withTiming(isExpanded ? 0 : 1, { duration: 200 });
+  };
+
+  const chevronStyle = useAnimatedStyle(() => ({
+    transform: [{ rotate: `${interpolate(rotateAnim.value, [0, 1], [0, 180])}deg` }],
+  }));
 
   return (
-    <View className="mb-8">
-      {/* Question Header with Info Icon */}
-      <View className="flex-row items-start mb-4">
-        <View className="flex-1 flex-row items-start flex-wrap">
-          <TextInput
-            className="text-xl font-bold text-neutral-900 flex-1"
-            value={question.displayQuestion}
-            onChangeText={(text) => onUpdateQuestion(question.id, text)}
-            placeholder="Enter question..."
-            placeholderTextColor="#9CA3AF"
-            multiline
-            style={{ minHeight: 28 }}
-          />
-          <Pressable
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              setShowInfoModal(true);
-            }}
-            className="ml-2 mt-1"
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+    <View className="mb-3">
+      {/* Collapsed Header - Always visible */}
+      <Pressable
+        onPress={handleToggle}
+        className="flex-row items-center justify-between bg-neutral-50 border border-neutral-200 rounded-xl px-4 py-4"
+        style={isExpanded ? { borderBottomLeftRadius: 0, borderBottomRightRadius: 0, borderBottomWidth: 0 } : {}}
+      >
+        <View className="flex-row items-center flex-1">
+          <Text className="text-base text-neutral-700 mr-3">
+            Question {questionNumber}
+          </Text>
+          <View
+            className="px-2.5 py-1 rounded-md"
+            style={{ backgroundColor: tagColors.bg }}
           >
-            <View className="w-6 h-6 rounded-full bg-neutral-900 items-center justify-center">
-              <Ionicons name="information" size={14} color="#FFFFFF" />
-            </View>
-          </Pressable>
-        </View>
-      </View>
-
-      {/* Options Table */}
-      <View className="border border-neutral-200 rounded-xl overflow-hidden bg-white">
-        {/* Table Header */}
-        <View className="flex-row border-b border-neutral-200 bg-neutral-50">
-          <View className="flex-1 border-r border-neutral-200 py-3 px-4">
-            <Text className="text-base font-semibold text-neutral-900">
-              display text
-            </Text>
-            <Text className="text-sm text-neutral-500">(editable)</Text>
-          </View>
-          <View className="w-32 py-3 px-3 justify-center">
-            <Text className="text-base font-semibold text-neutral-900">
-              Match Intent
-            </Text>
-          </View>
-        </View>
-
-        {/* Table Rows */}
-        {sortedOptions.map((option, index) => (
-          <TableRow
-            key={option.id}
-            option={option}
-            isAudienceQuestion={isAudienceQuestion}
-            onUpdateText={(id, text) => onUpdateOptionText(question.id, id, text)}
-            isLast={index === sortedOptions.length - 1 && !(isAudienceQuestion && sortedOptions.length < 6)}
-          />
-        ))}
-
-        {/* Add option row for audience question */}
-        {isAudienceQuestion && sortedOptions.length < 6 && (
-          <View className="flex-row border-t border-neutral-200">
-            <Pressable
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                onAddOption(question.id);
-              }}
-              className="flex-1 py-3 px-4 active:bg-neutral-50"
+            <Text
+              className="text-xs font-semibold"
+              style={{ color: tagColors.text }}
             >
-              <View className="flex-row items-center">
-                <Ionicons name="add" size={18} color="#6366F1" />
-                <Text className="text-sm text-indigo-600 ml-1">
-                  Add option
+              {SIGNAL_TYPE_LABELS[question.signalType]}
+            </Text>
+          </View>
+        </View>
+        <Animated.View style={chevronStyle}>
+          <Ionicons name="chevron-down" size={20} color="#9CA3AF" />
+        </Animated.View>
+      </Pressable>
+
+      {/* Expanded Content */}
+      {isExpanded && (
+        <View className="bg-white border border-neutral-200 border-t-0 rounded-b-xl px-4 py-5">
+          {/* Question Header with Info Icon */}
+          <View className="flex-row items-start mb-4">
+            <View className="flex-1 flex-row items-start">
+              <TextInput
+                className="text-xl font-bold text-neutral-900 flex-1"
+                value={question.displayQuestion}
+                onChangeText={(text) => onUpdateQuestion(question.id, text)}
+                placeholder="Enter question..."
+                placeholderTextColor="#9CA3AF"
+                multiline
+                style={{ minHeight: 28 }}
+              />
+              <Pressable
+                onPress={() => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  setShowInfoModal(true);
+                }}
+                className="ml-2 mt-1"
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              >
+                <View className="w-6 h-6 rounded-full bg-neutral-900 items-center justify-center">
+                  <Ionicons name="information" size={14} color="#FFFFFF" />
+                </View>
+              </Pressable>
+            </View>
+          </View>
+
+          {/* Options Table */}
+          <View className="border border-neutral-200 rounded-xl overflow-hidden bg-white mb-4">
+            {/* Table Header */}
+            <View className="flex-row border-b border-neutral-200 bg-neutral-50">
+              <View className="flex-1 border-r border-neutral-200 py-3 px-4">
+                <Text className="text-base font-semibold text-neutral-900">
+                  display text
+                </Text>
+                <Text className="text-sm text-neutral-500">(editable)</Text>
+              </View>
+              <View className="w-32 py-3 px-3 justify-center">
+                <Text className="text-base font-semibold text-neutral-900">
+                  Match Intent
                 </Text>
               </View>
-            </Pressable>
-            <View className="w-32" />
-          </View>
-        )}
-      </View>
+            </View>
 
-      {/* Remove option buttons for audience question */}
-      {isAudienceQuestion && sortedOptions.length > 2 && (
-        <View className="flex-row flex-wrap mt-2 gap-2">
-          {sortedOptions.map((option) => (
-            <Pressable
-              key={option.id}
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                onRemoveOption(question.id, option.id);
-              }}
-              className="flex-row items-center px-2 py-1 bg-neutral-100 rounded-md active:bg-neutral-200"
-            >
-              <Ionicons name="close" size={12} color="#EF4444" />
-              <Text className="text-xs text-neutral-600 ml-1" numberOfLines={1}>
-                Remove &ldquo;{option.displayText.slice(0, 15)}{option.displayText.length > 15 ? "..." : ""}&rdquo;
-              </Text>
-            </Pressable>
-          ))}
+            {/* Table Rows */}
+            {sortedOptions.map((option, index) => (
+              <TableRow
+                key={option.id}
+                option={option}
+                isAudienceQuestion={isAudienceQuestion}
+                onUpdateText={(id, text) => onUpdateOptionText(question.id, id, text)}
+                isLast={index === sortedOptions.length - 1 && !(isAudienceQuestion && sortedOptions.length < 6)}
+              />
+            ))}
+
+            {/* Add option row for audience question */}
+            {isAudienceQuestion && sortedOptions.length < 6 && (
+              <View className="flex-row border-t border-neutral-200">
+                <Pressable
+                  onPress={() => {
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                    onAddOption(question.id);
+                  }}
+                  className="flex-1 py-3 px-4 active:bg-neutral-50"
+                >
+                  <View className="flex-row items-center">
+                    <Ionicons name="add" size={18} color="#6366F1" />
+                    <Text className="text-sm text-indigo-600 ml-1">
+                      Add option
+                    </Text>
+                  </View>
+                </Pressable>
+                <View className="w-32" />
+              </View>
+            )}
+          </View>
+
+          {/* Remove option buttons for audience question */}
+          {isAudienceQuestion && sortedOptions.length > 2 && (
+            <View className="flex-row flex-wrap mb-3 gap-2">
+              {sortedOptions.map((option) => (
+                <Pressable
+                  key={option.id}
+                  onPress={() => {
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    onRemoveOption(question.id, option.id);
+                  }}
+                  className="flex-row items-center px-2 py-1 bg-neutral-100 rounded-md active:bg-neutral-200"
+                >
+                  <Ionicons name="close" size={12} color="#EF4444" />
+                  <Text className="text-xs text-neutral-600 ml-1" numberOfLines={1}>
+                    Remove {option.displayText.slice(0, 15)}{option.displayText.length > 15 ? "..." : ""}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          )}
+
+          {/* Reset to defaults link */}
+          <Pressable
+            onPress={() => {
+              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+              onResetQuestion(question.id);
+            }}
+          >
+            <Text className="text-sm text-neutral-400 underline">
+              Reset to defaults
+            </Text>
+          </Pressable>
         </View>
       )}
-
-      {/* Reset to defaults link */}
-      <Pressable
-        onPress={() => {
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-          onResetQuestion(question.id);
-        }}
-        className="mt-3"
-      >
-        <Text className="text-sm text-neutral-400 underline">
-          Reset to defaults
-        </Text>
-      </Pressable>
 
       {/* Info Modal */}
       <InfoModal
         visible={showInfoModal}
         onClose={() => setShowInfoModal(false)}
         signalType={question.signalType}
-        questionText={question.displayQuestion}
       />
+    </View>
+  );
+};
+
+// Scoring Rules Card Component
+const ScoringRulesCard = () => {
+  return (
+    <View className="bg-neutral-900 rounded-2xl p-5 mt-4">
+      <View className="flex-row items-center mb-4">
+        <Ionicons name="trending-up" size={20} color="#818CF8" />
+        <Text className="text-base font-semibold text-white ml-2">
+          Validation Scoring Rules
+        </Text>
+      </View>
+
+      <View>
+        <View className="flex-row items-center mb-3">
+          <View className="w-5 h-5 rounded-full bg-emerald-500/20 items-center justify-center mr-3">
+            <Ionicons name="checkmark" size={12} color="#10B981" />
+          </View>
+          <Text className="text-sm text-white flex-1">
+            {"\u2265"} {Math.round(VALIDATION_THRESHOLDS.activeProblem * 100)}% actively dealing with the problem
+          </Text>
+        </View>
+
+        <View className="flex-row items-center mb-3">
+          <View className="w-5 h-5 rounded-full bg-emerald-500/20 items-center justify-center mr-3">
+            <Ionicons name="checkmark" size={12} color="#10B981" />
+          </View>
+          <Text className="text-sm text-white flex-1">
+            {"\u2265"} {Math.round(VALIDATION_THRESHOLDS.highPain * 100)}% high pain / urgency
+          </Text>
+        </View>
+
+        <View className="flex-row items-center">
+          <View className="w-5 h-5 rounded-full bg-emerald-500/20 items-center justify-center mr-3">
+            <Ionicons name="checkmark" size={12} color="#10B981" />
+          </View>
+          <Text className="text-sm text-white flex-1">
+            {"\u2265"} {Math.round(VALIDATION_THRESHOLDS.willingToPay * 100)}% willing to pay
+          </Text>
+        </View>
+      </View>
     </View>
   );
 };
@@ -414,11 +517,11 @@ export default function DemandCheckEditorV2({
           Demand Check
         </Text>
         <Text className="text-base text-neutral-500 leading-relaxed">
-          Edit display text freely. Match Intent is locked for analytics.
+          These questions determine whether this idea is worth building. Edit display text freely - analytics tracking is locked.
         </Text>
       </View>
 
-      {/* Questions */}
+      {/* Collapsible Question Cards */}
       {questions.map((question, idx) => (
         <QuestionCard
           key={question.id}
@@ -435,13 +538,16 @@ export default function DemandCheckEditorV2({
       {/* Reset All Button */}
       <Pressable
         onPress={() => setShowResetModal(true)}
-        className="flex-row items-center justify-center py-3.5 border border-neutral-200 rounded-xl mb-6 bg-white active:bg-neutral-50"
+        className="flex-row items-center justify-center py-3.5 border border-neutral-200 rounded-xl bg-neutral-50 active:bg-neutral-100"
       >
         <Ionicons name="refresh-outline" size={18} color="#525252" />
         <Text className="text-sm font-medium text-neutral-600 ml-2">
           Reset All to Defaults
         </Text>
       </Pressable>
+
+      {/* Scoring Rules Card */}
+      <ScoringRulesCard />
 
       {/* Reset Confirmation Modal */}
       <Modal
