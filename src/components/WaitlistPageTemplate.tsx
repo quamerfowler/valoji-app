@@ -239,16 +239,37 @@ export default function WaitlistPageTemplate({
               </View>
             </View>
           ) : (
-            // Show actual video player in live mode
+            // Show actual video player in live mode using HTML iframe for better compatibility
             <View style={{ aspectRatio: 16 / 9 }}>
               <WebView
                 source={{
-                  uri: `https://www.youtube.com/embed/${explainerVideoId}?playsinline=1&rel=0&modestbranding=1`,
+                  html: `
+                    <!DOCTYPE html>
+                    <html>
+                      <head>
+                        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+                        <style>
+                          * { margin: 0; padding: 0; box-sizing: border-box; }
+                          html, body { width: 100%; height: 100%; background: #000; }
+                          iframe { width: 100%; height: 100%; border: none; }
+                        </style>
+                      </head>
+                      <body>
+                        <iframe
+                          src="https://www.youtube.com/embed/${explainerVideoId}?playsinline=1&rel=0&modestbranding=1&enablejsapi=1"
+                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                          allowfullscreen
+                        ></iframe>
+                      </body>
+                    </html>
+                  `,
                 }}
                 style={{ flex: 1, backgroundColor: "#000" }}
                 allowsInlineMediaPlayback={true}
-                mediaPlaybackRequiresUserAction={true}
+                mediaPlaybackRequiresUserAction={false}
                 javaScriptEnabled={true}
+                domStorageEnabled={true}
+                allowsFullscreenVideo={true}
                 onError={() => setVideoError(true)}
                 onHttpError={() => setVideoError(true)}
               />
