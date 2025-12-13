@@ -155,6 +155,11 @@ const QuestionCard = ({
 
   return (
     <View className="mb-8">
+      {/* Question Number Label */}
+      <Text className="text-sm font-medium text-neutral-400 uppercase tracking-wide mb-2">
+        Question {questionNumber}
+      </Text>
+
       {/* Question Header with Info Icon */}
       <View className="flex-row items-start mb-4">
         <View className="flex-1 flex-row items-start flex-wrap">
