@@ -113,6 +113,8 @@ src/
 - **id**: Unique option ID
 - **displayText**: Editable label (what respondents see)
 - **meaning**: Locked analytics bucket (e.g., PAIN_HIGH, PAIN_MED, PAIN_LOW)
+  - **Question 5 Effort Signals**: EFFORT_HIGH, EFFORT_MEDIUM, EFFORT_LOW, EFFORT_NONE
+  - Legacy signals (TRIED_YES, TRIED_NO) are still supported for backward compatibility
 - **order**: Visual order (reorderable without changing meaning)
 
 ### URL System
@@ -191,6 +193,12 @@ All percentages calculated from **total signups** (not completions):
      - 7 customizable questions (Q1-Q7) with editable display text
      - Each question has locked signalType for analytics integrity
      - Each option has editable displayText but locked meaning bucket
+     - **Question 5 (Behavior Proof)**: Special editable question
+       - Supports 2-4 flexible answer options
+       - Each option mapped to a system signal (High Effort, Medium Effort, Low Effort, No System)
+       - Creator can customize question text and option labels
+       - System signals are not editable by users - they drive analytics
+       - Backward compatible with existing analytics
      - Drag-to-reorder options (visual order only, analytics unaffected)
      - Per-question "Reset to defaults" action
      - Global "Reset All to Defaults" action

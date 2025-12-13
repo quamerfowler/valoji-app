@@ -81,16 +81,16 @@ export const createDefaultDemandQuestions = (): DemandQuestion[] => [
     ],
   },
 
-  // Q5: Action Signal
+  // Q5: Behavior Proof / Effort Signal
   {
     id: "q5",
     signalType: "ACTION" as SignalType,
-    systemLabel: "Action Signal",
-    description: "People who have tried before understand the value and are more likely to pay.",
-    displayQuestion: "Have you tried to solve this before?",
+    systemLabel: "Behavior Proof",
+    description: "Measures effort level already spent trying to solve the problem. Supports 2-4 options with flexible display text.",
+    displayQuestion: "How have you tried to solve this so far?",
     options: [
-      createOption("Yes, I have tried other solutions", "TRIED_YES", 0),
-      createOption("No, this would be my first attempt", "TRIED_NO", 1),
+      createOption("Yes, I have tried other solutions", "EFFORT_MEDIUM", 0),
+      createOption("No, this would be my first attempt", "EFFORT_NONE", 1),
     ],
   },
 

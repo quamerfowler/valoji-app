@@ -26,7 +26,12 @@ export type OptionMeaning =
   // Urgency (Q4)
   | "URGENT_YES"
   | "URGENT_NO"
-  // Action (Q5)
+  // Behavior Proof / Effort (Q5) - New flexible signals
+  | "EFFORT_HIGH"
+  | "EFFORT_MEDIUM"
+  | "EFFORT_LOW"
+  | "EFFORT_NONE"
+  // Legacy Action (Q5) - kept for backward compatibility
   | "TRIED_YES"
   | "TRIED_NO"
   // Intent (Q6)
@@ -37,6 +42,17 @@ export type OptionMeaning =
   | "PAY_YES"
   | "PAY_MAYBE"
   | "PAY_NO";
+
+// Effort level signals for Question 5 (locked - cannot be changed)
+export type EffortSignal = "EFFORT_HIGH" | "EFFORT_MEDIUM" | "EFFORT_LOW" | "EFFORT_NONE";
+
+// Effort signal display labels for editor dropdown
+export const EFFORT_SIGNAL_LABELS: Record<EffortSignal, string> = {
+  EFFORT_HIGH: "High Effort",
+  EFFORT_MEDIUM: "Medium Effort",
+  EFFORT_LOW: "Low Effort",
+  EFFORT_NONE: "No System",
+};
 
 // Option for a Demand Check question
 export interface DemandOption {
@@ -84,9 +100,14 @@ export const MEANING_TO_LEGACY_MAP: Record<string, { field: string; value: unkno
   // Urgency
   URGENT_YES: { field: "isActivelyLooking", value: true },
   URGENT_NO: { field: "isActivelyLooking", value: false },
-  // Action
+  // Action (legacy)
   TRIED_YES: { field: "hasTriedBefore", value: true },
   TRIED_NO: { field: "hasTriedBefore", value: false },
+  // Effort (new Q5 signals) - maps to hasTriedBefore for backward compatibility
+  EFFORT_HIGH: { field: "hasTriedBefore", value: true },
+  EFFORT_MEDIUM: { field: "hasTriedBefore", value: true },
+  EFFORT_LOW: { field: "hasTriedBefore", value: true },
+  EFFORT_NONE: { field: "hasTriedBefore", value: false },
   // Intent
   INTENT_EARLY: { field: "intentLevel", value: "early_access" },
   INTENT_NOTIFY: { field: "intentLevel", value: "notify" },
@@ -110,6 +131,10 @@ export const MEANING_DISPLAY_LABELS: Record<OptionMeaning, string> = {
   URGENT_NO: "Urgent No",
   TRIED_YES: "Tried Yes",
   TRIED_NO: "Tried No",
+  EFFORT_HIGH: "High Effort",
+  EFFORT_MEDIUM: "Medium Effort",
+  EFFORT_LOW: "Low Effort",
+  EFFORT_NONE: "No System",
   INTENT_EARLY: "Early Access",
   INTENT_NOTIFY: "Notify Me",
   INTENT_BROWSE: "Just Browsing",
