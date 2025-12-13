@@ -54,10 +54,12 @@ export default function SubscribersMessagingScreen({
   const page = getPageById(pageId);
 
   // Subscribers store
-  const getSubscribersByPageId = useSubscribersStore(s => s.getSubscribersByPageId);
   const getRealSubscribersByPageId = useSubscribersStore(s => s.getRealSubscribersByPageId);
-  const subscribers = getSubscribersByPageId(pageId);
+  const getTestSubscribersByPageId = useSubscribersStore(s => s.getTestSubscribersByPageId);
+  const deleteSubscriber = useSubscribersStore(s => s.deleteSubscriber);
+  const deleteAllTestSubscribers = useSubscribersStore(s => s.deleteAllTestSubscribers);
   const realSubscribers = getRealSubscribersByPageId(pageId);
+  const testSubscribers = getTestSubscribersByPageId(pageId);
   const realSubscriberCount = realSubscribers.length;
 
   // Campaign store
@@ -305,12 +307,12 @@ export default function SubscribersMessagingScreen({
         replyToEmail: user.email, // Use logged-in user's email as reply-to
         fromDisplayName: page?.name, // Use waitlist name as display name
       },
-      subscribers
+      realSubscribers
     );
 
     if (result.success) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      showToast(`Sending to ${subscribers.length} subscribers...`, "success");
+      showToast(`Sending to ${realSubscribers.length} subscribers...`, "success");
       setSubject("");
       setBody("");
       setHeroImageUrl("");
@@ -328,20 +330,20 @@ export default function SubscribersMessagingScreen({
     }
   }, [activeCampaign, cancelCampaign, showToast]);
 
-  // Filter subscribers based on search query
+  // Filter real subscribers based on search query
   const filteredSubscribers = useMemo(() => {
     if (!subscriberSearchQuery.trim()) {
-      return subscribers;
+      return realSubscribers;
     }
 
     const query = subscriberSearchQuery.toLowerCase().trim();
-    return subscribers.filter(subscriber => {
+    return realSubscribers.filter((subscriber) => {
       const nameMatch = subscriber.name?.toLowerCase().includes(query);
       const emailMatch = subscriber.email.toLowerCase().includes(query);
       const phoneMatch = subscriber.phone?.toLowerCase().includes(query);
       return nameMatch || emailMatch || phoneMatch;
     });
-  }, [subscribers, subscriberSearchQuery]);
+  }, [realSubscribers, subscriberSearchQuery]);
 
   // Character count for body
   const bodyCharCount = body.length;
@@ -494,7 +496,7 @@ export default function SubscribersMessagingScreen({
       </View>
 
       {/* Subscriber Search Bar - Only show if there are subscribers */}
-      {subscribers.length > 0 && (
+      {realSubscribers.length > 0 && (
         <View className="px-5 pt-4 pb-2">
           <View className="flex-row items-center bg-white border border-neutral-200 rounded-xl px-4 py-3">
             <Ionicons name="search" size={18} color="#9CA3AF" />
@@ -517,7 +519,7 @@ export default function SubscribersMessagingScreen({
       )}
 
       {/* Subscribers List */}
-      {subscribers.length === 0 ? (
+      {realSubscribers.length === 0 && testSubscribers.length === 0 ? (
         <EmptyState
           icon="mail-unread-outline"
           title="No subscribers yet"
@@ -546,21 +548,86 @@ export default function SubscribersMessagingScreen({
           contentContainerClassName="px-5 py-4"
           showsVerticalScrollIndicator={false}
         >
-          <Text className="text-xs font-semibold text-neutral-400 uppercase tracking-wide mb-3">
-            Subscribers ({filteredSubscribers.length})
-          </Text>
-          <View className="bg-white rounded-xl px-4 overflow-hidden">
-            {filteredSubscribers.map((subscriber, index) => (
-              <SubscriberListItem
-                key={subscriber.id}
-                subscriber={subscriber}
-                onPress={() => navigation.navigate("SubscriberProfile", {
-                  pageId,
-                  subscriberId: subscriber.id,
-                })}
-              />
-            ))}
-          </View>
+          {/* Real Subscribers Section */}
+          {filteredSubscribers.length > 0 && (
+            <>
+              <Text className="text-xs font-semibold text-neutral-400 uppercase tracking-wide mb-3">
+                Subscribers ({filteredSubscribers.length})
+              </Text>
+              <View className="bg-white rounded-xl px-4 overflow-hidden">
+                {filteredSubscribers.map((subscriber) => (
+                  <SubscriberListItem
+                    key={subscriber.id}
+                    subscriber={subscriber}
+                    onPress={() => navigation.navigate("SubscriberProfile", {
+                      pageId,
+                      subscriberId: subscriber.id,
+                    })}
+                  />
+                ))}
+              </View>
+            </>
+          )}
+
+          {/* Empty state for real subscribers when only test exist */}
+          {realSubscribers.length === 0 && testSubscribers.length > 0 && (
+            <View className="bg-neutral-50 rounded-xl p-6 mb-4">
+              <Text className="text-neutral-500 text-center">
+                No real subscribers yet. Share your link to start collecting emails.
+              </Text>
+            </View>
+          )}
+
+          {/* Test Submissions Section */}
+          {testSubscribers.length > 0 && (
+            <View className="mt-6">
+              <View className="flex-row items-center justify-between mb-3">
+                <Text className="text-xs font-semibold text-amber-600 uppercase tracking-wide">
+                  Test Submissions ({testSubscribers.length})
+                </Text>
+                <Pressable
+                  onPress={() => {
+                    deleteAllTestSubscribers(pageId);
+                    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                    showToast("All test submissions deleted", "success");
+                  }}
+                  className="px-3 py-1.5 bg-amber-50 rounded-lg active:bg-amber-100"
+                >
+                  <Text className="text-xs font-medium text-amber-700">Clear All</Text>
+                </Pressable>
+              </View>
+              <View className="bg-amber-50 rounded-xl px-4 overflow-hidden border border-amber-100">
+                {testSubscribers.map((subscriber) => (
+                  <View key={subscriber.id} className="flex-row items-center justify-between py-3 border-b border-amber-100 last:border-b-0">
+                    <Pressable
+                      className="flex-1 mr-3"
+                      onPress={() => navigation.navigate("SubscriberProfile", {
+                        pageId,
+                        subscriberId: subscriber.id,
+                      })}
+                    >
+                      <Text className="text-base text-amber-800" numberOfLines={1}>
+                        {subscriber.email}
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      onPress={() => {
+                        deleteSubscriber(subscriber.id);
+                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                      }}
+                      className="p-2 bg-amber-100 rounded-lg active:bg-amber-200"
+                    >
+                      <Ionicons name="trash-outline" size={16} color="#92400E" />
+                    </Pressable>
+                  </View>
+                ))}
+              </View>
+              <Text className="text-xs text-amber-600 text-center mt-2">
+                Test data is not included in analytics
+              </Text>
+            </View>
+          )}
+
           <View style={{ height: insets.bottom + 20 }} />
         </ScrollView>
       )}
@@ -601,7 +668,7 @@ export default function SubscribersMessagingScreen({
               <View className="bg-neutral-50 rounded-xl p-4 mb-6">
                 <Text className="text-sm text-neutral-500">Sending to</Text>
                 <Text className="text-base font-semibold text-neutral-900 mt-1">
-                  {subscribers.length} subscriber{subscribers.length !== 1 ? "s" : ""} of {page.name}
+                  {realSubscribers.length} subscriber{realSubscribers.length !== 1 ? "s" : ""} of {page.name}
                 </Text>
               </View>
 
@@ -728,13 +795,13 @@ export default function SubscribersMessagingScreen({
 
               {/* Send Button */}
               <PrimaryButton
-                title={isCreating ? "Starting campaign..." : `Send to ${subscribers.length} Subscribers`}
+                title={isCreating ? "Starting campaign..." : `Send to ${realSubscribers.length} Subscribers`}
                 onPress={handleSendMessage}
                 loading={isCreating}
-                disabled={subscribers.length === 0 || isCreating}
+                disabled={realSubscribers.length === 0 || isCreating}
               />
 
-              {subscribers.length === 0 && (
+              {realSubscribers.length === 0 && (
                 <Text className="text-center text-neutral-500 text-sm mt-3">
                   You need subscribers before you can send messages
                 </Text>

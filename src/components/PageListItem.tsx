@@ -2,6 +2,7 @@ import React from "react";
 import { View, Text, Pressable } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Page } from "../types/models";
+import useSubscribersStore from "../state/subscribersStore";
 
 interface PageListItemProps {
   page: Page;
@@ -16,6 +17,10 @@ export default function PageListItem({
   onEdit,
   onCopyLink,
 }: PageListItemProps) {
+  // Get real subscriber count from store (excludes test subscribers)
+  const getRealSubscribersByPageId = useSubscribersStore(s => s.getRealSubscribersByPageId);
+  const realSubscriberCount = getRealSubscribersByPageId(page.id).length;
+
   // Get display URL - show published URL if published, preview URL if draft
   const getDisplayUrl = (): string => {
     if (page.status === "published" && page.publishedUrl) {
@@ -69,7 +74,7 @@ export default function PageListItem({
         <View className="flex-row items-center">
           <Ionicons name="people-outline" size={16} color="#6B7280" />
           <Text className="text-sm text-neutral-600 ml-1.5">
-            {page.subscriberCount || 0} subscriber{page.subscriberCount !== 1 ? "s" : ""}
+            {realSubscriberCount} subscriber{realSubscriberCount !== 1 ? "s" : ""}
           </Text>
         </View>
 

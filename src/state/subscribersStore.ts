@@ -17,8 +17,11 @@ interface SubscribersState {
 interface SubscribersActions {
   getSubscribersByPageId: (pageId: string, excludeTest?: boolean) => Subscriber[];
   getRealSubscribersByPageId: (pageId: string) => Subscriber[];
+  getTestSubscribersByPageId: (pageId: string) => Subscriber[];
   getMessagesByPageId: (pageId: string) => Message[];
   addSubscriber: (pageId: string, email: string, name?: string, phone?: string, isTest?: boolean) => Promise<{ success: boolean; subscriberId?: string }>;
+  deleteSubscriber: (subscriberId: string) => void;
+  deleteAllTestSubscribers: (pageId: string) => void;
   sendMessage: (pageId: string, data: MessageFormData) => Promise<{ success: boolean; sent?: number; error?: string }>;
   clearError: () => void;
 }
@@ -48,6 +51,12 @@ const useSubscribersStore = create<SubscribersStore>()(
       getRealSubscribersByPageId: (pageId: string) => {
         return get().subscribers
           .filter(s => s.pageId === pageId && !s.isTest)
+          .sort((a, b) => b.createdAt - a.createdAt);
+      },
+
+      getTestSubscribersByPageId: (pageId: string) => {
+        return get().subscribers
+          .filter(s => s.pageId === pageId && s.isTest === true)
           .sort((a, b) => b.createdAt - a.createdAt);
       },
 
@@ -101,6 +110,18 @@ const useSubscribersStore = create<SubscribersStore>()(
         }
 
         return { success: true, subscriberId };
+      },
+
+      deleteSubscriber: (subscriberId: string) => {
+        set(state => ({
+          subscribers: state.subscribers.filter(s => s.id !== subscriberId),
+        }));
+      },
+
+      deleteAllTestSubscribers: (pageId: string) => {
+        set(state => ({
+          subscribers: state.subscribers.filter(s => !(s.pageId === pageId && s.isTest)),
+        }));
       },
 
       sendMessage: async (pageId: string, data: MessageFormData) => {

@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import { View, Text, ScrollView, Pressable } from "react-native";
+import { View, Text, ScrollView, Pressable, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { RouteProp } from "@react-navigation/native";
@@ -104,6 +104,9 @@ export default function SubscriberProfileScreen({
   route,
 }: SubscriberProfileScreenProps) {
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const isLargeScreen = width >= 768;
+  const maxContentWidth = 600;
   const { pageId, subscriberId } = route.params;
 
   // Get subscriber
@@ -162,7 +165,7 @@ export default function SubscriberProfileScreen({
         className="bg-white border-b border-neutral-100 px-4 pb-4"
         style={{ paddingTop: insets.top + 12 }}
       >
-        <View className="flex-row items-center">
+        <View className={`flex-row items-center ${isLargeScreen ? "max-w-[600px] mx-auto w-full" : ""}`}>
           <Pressable
             onPress={() => navigation.goBack()}
             className="flex-row items-center"
@@ -175,9 +178,10 @@ export default function SubscriberProfileScreen({
 
       <ScrollView
         className="flex-1"
-        contentContainerClassName="px-5 py-6"
+        contentContainerStyle={isLargeScreen ? { alignItems: "center" } : undefined}
         showsVerticalScrollIndicator={false}
       >
+        <View style={isLargeScreen ? { width: "100%", maxWidth: maxContentWidth, paddingHorizontal: 20, paddingVertical: 24 } : { paddingHorizontal: 20, paddingVertical: 24 }}>
         {/* Subscriber Info Card */}
         <View className="bg-white rounded-xl p-5 mb-4">
           <View className="flex-row items-start justify-between mb-4">
@@ -317,6 +321,7 @@ export default function SubscriberProfileScreen({
         </View>
 
         <View style={{ height: insets.bottom + 20 }} />
+        </View>
       </ScrollView>
     </View>
   );
