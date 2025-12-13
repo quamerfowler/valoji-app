@@ -42,6 +42,7 @@ A Linktree-style mobile app for creating waitlist landing pages. Create beautifu
 src/
 ├── components/          # Reusable UI components
 │   ├── ColorWheelPicker.tsx  # Custom color wheel picker with gesture support
+│   ├── DemandCheckEditor.tsx # Page 2 Demand Check configuration UI
 │   ├── EmptyState.tsx
 │   ├── PageListItem.tsx
 │   ├── PrimaryButton.tsx
@@ -58,7 +59,7 @@ src/
 │   │   ├── LoginScreen.tsx
 │   │   └── SignupScreen.tsx
 │   └── Pages/
-│       ├── PageEditorScreen.tsx
+│       ├── PageEditorScreen.tsx  # Segmented: Page 1 (Signup) + Page 2 (Demand Check)
 │       ├── PagesListScreen.tsx
 │       ├── SubscribersMessagingScreen.tsx
 │       ├── WaitlistAnalyticsScreen.tsx
@@ -91,6 +92,7 @@ src/
 - **URL fields**: shortId, previewUrl, publishedUrl
 - **Branding**: logoUrl, socialHandle, socialUrl, bottomImageUrl
 - **Toggles**: showLogo, showBottomImage, collectName, collectPhone
+- **Demand Check**: audienceOptions (customizable Q1 options, max 6)
 
 ### URL System
 - **Draft pages**: `https://valoji.com/preview/{internalId}`
@@ -156,14 +158,26 @@ All percentages calculated from **total signups** (not completions):
 1. **LoginScreen** - Email/password authentication
 2. **SignupScreen** - Create new account
 3. **PagesListScreen** - View all your waitlist pages
-4. **PageEditorScreen** - Create/edit landing pages with live preview and branding options
-   - Testing section with "Preview Landing Page" and "Test Full Flow" buttons
+4. **PageEditorScreen** - Create/edit landing pages with segmented navigation
+   - **Page 1: Signup** - Marketing configuration (flexible)
+     - Product name, headline, subheadline
+     - Button label and color customization
+     - Logo and branding options
+     - Social handle and links
+     - Form field toggles (name, phone)
+     - Live preview
+   - **Page 2: Demand Check** - Demand validation configuration (controlled)
+     - Editable Q1 audience options (max 6, drag to reorder)
+     - Locked Q2-Q6 core demand signal questions (read-only)
+     - Locked Q7 willingness to pay question
+     - Validation scoring rules transparency
+   - Testing section with "Preview" and "Test Flow" buttons
 5. **PageFullPreviewScreen** - Full-page preview of landing page with current form values (unsaved changes included)
 6. **SubscribersMessagingScreen** - View subscribers, analytics summary, and send messages with rich text editor
 7. **EmailPreviewScreen** - Preview HTML email before sending (WebView)
 8. **WaitlistAnalyticsScreen** - Detailed analytics with bar chart visualization and VALOJI demand funnel
 9. **TestFlowScreen** - Test mode landing page for simulating full signup flow (test data excluded from analytics)
-10. **DemandCheckScreen** - Part 2 demand validation questions with progress bar
+10. **DemandCheckScreen** - Part 2 demand validation questions with progress bar (uses page-specific audience options)
 11. **ValidationConfirmationScreen** - Final confirmation after completing demand check
 
 ## Current Implementation

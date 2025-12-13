@@ -1,5 +1,43 @@
 // Waitlist Builder - Data Models
 
+// ============================================
+// VALOJI Demand Validation Types (moved to top for dependencies)
+// ============================================
+
+export type AudienceType =
+  | "founder"
+  | "creator"
+  | "student"
+  | "parent"
+  | "professional"
+  | "freelancer"
+  | "other";
+
+export type PainLevel = "low" | "medium" | "high";
+
+export type IntentLevel = "browse" | "notify" | "early_access";
+
+/**
+ * AudienceOption - Customizable audience type option for Demand Check Q1
+ */
+export interface AudienceOption {
+  id: string;
+  label: string;
+  value: AudienceType;
+}
+
+/**
+ * Default audience options for new pages
+ */
+export const DEFAULT_AUDIENCE_OPTIONS: AudienceOption[] = [
+  { id: "1", label: "Founder / Entrepreneur", value: "founder" },
+  { id: "2", label: "Creator / Content maker", value: "creator" },
+  { id: "3", label: "Professional / Employee", value: "professional" },
+  { id: "4", label: "Freelancer / Consultant", value: "freelancer" },
+  { id: "5", label: "Student", value: "student" },
+  { id: "6", label: "Parent", value: "parent" },
+];
+
 export interface Page {
   id: string;
   ownerId: string;
@@ -27,6 +65,8 @@ export interface Page {
   showBottomImage?: boolean;
   collectName?: boolean;
   collectPhone?: boolean;
+  // Demand Check configuration
+  audienceOptions?: AudienceOption[]; // Customizable Q1 options (max 6)
 }
 
 export interface Subscriber {
@@ -167,23 +207,6 @@ export interface UserDailyEmailUsage {
   emailsSent: number;
   lastUpdated: number;
 }
-
-// ============================================
-// VALOJI Demand Validation Types
-// ============================================
-
-export type AudienceType =
-  | "founder"
-  | "creator"
-  | "student"
-  | "parent"
-  | "professional"
-  | "freelancer"
-  | "other";
-
-export type PainLevel = "low" | "medium" | "high";
-
-export type IntentLevel = "browse" | "notify" | "early_access";
 
 /**
  * ValidationResponse - Captures demand validation data from Step 2 form

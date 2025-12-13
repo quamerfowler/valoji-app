@@ -9,8 +9,10 @@ import {
   AudienceType,
   PainLevel,
   IntentLevel,
+  DEFAULT_AUDIENCE_OPTIONS,
 } from "../../types/models";
 import useValidationStore from "../../state/validationStore";
+import usePagesStore from "../../state/pagesStore";
 
 type DemandCheckScreenProps = {
   navigation: NativeStackNavigationProp<MainStackParamList, "DemandCheck">;
@@ -63,6 +65,13 @@ export default function DemandCheckScreen({
 }: DemandCheckScreenProps) {
   const insets = useSafeAreaInsets();
   const { pageId, subscriberId, isTest } = route.params;
+
+  // Get page-specific audience options
+  const getPageById = usePagesStore((s) => s.getPageById);
+  const page = getPageById(pageId);
+  const audienceOptions = page?.audienceOptions?.length
+    ? page.audienceOptions
+    : DEFAULT_AUDIENCE_OPTIONS;
 
   // Validation store
   const addValidationResponse = useValidationStore(
@@ -164,23 +173,13 @@ export default function DemandCheckScreen({
             <Text className="text-lg font-semibold text-neutral-900 mb-4">
               Which best describes you?
             </Text>
-            {(
-              [
-                ["founder", "Founder / Entrepreneur"],
-                ["creator", "Creator / Content maker"],
-                ["professional", "Professional / Employee"],
-                ["freelancer", "Freelancer / Consultant"],
-                ["student", "Student"],
-                ["parent", "Parent"],
-                ["other", "Other"],
-              ] as [AudienceType, string][]
-            ).map(([value, label]) => (
+            {audienceOptions.map((option) => (
               <OptionButton
-                key={value}
-                label={label}
-                selected={audienceType === value}
+                key={option.id}
+                label={option.label}
+                selected={audienceType === option.value}
                 onPress={() => {
-                  setAudienceType(value);
+                  setAudienceType(option.value);
                   handleStart();
                   setTimeout(nextStep, 200);
                 }}

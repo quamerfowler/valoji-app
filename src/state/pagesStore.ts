@@ -158,6 +158,7 @@ const usePagesStore = create<PagesStore>()(
           showBottomImage: (data as any).showBottomImage !== undefined ? (data as any).showBottomImage : false,
           collectName: (data as any).collectName || false,
           collectPhone: (data as any).collectPhone || false,
+          audienceOptions: (data as any).audienceOptions || undefined,
         };
 
         set(state => ({

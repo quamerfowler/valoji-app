@@ -22,13 +22,14 @@ import * as ImagePicker from "expo-image-picker";
 import * as FileSystem from "expo-file-system";
 import Slider from "@react-native-community/slider";
 import Svg, { Defs, LinearGradient, Stop, Circle } from "react-native-svg";
-import { MainStackParamList, PageFormData } from "../../types/models";
+import { MainStackParamList, PageFormData, AudienceOption, DEFAULT_AUDIENCE_OPTIONS } from "../../types/models";
 import useAuthStore from "../../state/authStore";
 import usePagesStore from "../../state/pagesStore";
 import TextInputField from "../../components/TextInputField";
 import PrimaryButton from "../../components/PrimaryButton";
 import ColorWheelPicker from "../../components/ColorWheelPicker";
 import WaitlistPageTemplate from "../../components/WaitlistPageTemplate";
+import DemandCheckEditor from "../../components/DemandCheckEditor";
 
 type PageEditorScreenProps = {
   navigation: NativeStackNavigationProp<MainStackParamList, "PageEditor">;
@@ -154,6 +155,13 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
   const [showBottomImage, setShowBottomImage] = useState(false);
   const [collectName, setCollectName] = useState(false);
   const [collectPhone, setCollectPhone] = useState(false);
+
+  // Segmented control state (Page 1: Signup, Page 2: Demand Check)
+  type EditorSegment = "signup" | "demandCheck";
+  const [activeSegment, setActiveSegment] = useState<EditorSegment>("signup");
+
+  // Demand Check configuration
+  const [audienceOptions, setAudienceOptions] = useState<AudienceOption[]>([...DEFAULT_AUDIENCE_OPTIONS]);
 
   const [errors, setErrors] = useState<Partial<PageFormData>>({});
   const [autoSlug, setAutoSlug] = useState(true);
@@ -388,6 +396,8 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
       setShowBottomImage(existingPage.showBottomImage !== undefined ? existingPage.showBottomImage : false);
       setCollectName(existingPage.collectName || false);
       setCollectPhone(existingPage.collectPhone || false);
+      // Load demand check configuration
+      setAudienceOptions(existingPage.audienceOptions?.length ? existingPage.audienceOptions : [...DEFAULT_AUDIENCE_OPTIONS]);
     }
   }, [existingPage]);
 
@@ -450,6 +460,7 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
       showBottomImage,
       collectName,
       collectPhone,
+      audienceOptions,
     };
 
     let success: boolean;
@@ -480,6 +491,7 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
       showBottomImage,
       collectName,
       collectPhone,
+      audienceOptions,
     };
 
     let success: boolean;
@@ -527,7 +539,7 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
     <View className="flex-1 bg-white">
       {/* Header */}
       <View
-        className="flex-row items-center justify-between px-4 pb-4 border-b border-neutral-100"
+        className="flex-row items-center justify-between px-4 pb-3 border-b border-neutral-100"
         style={{ paddingTop: insets.top + 12 }}
       >
         <Pressable
@@ -543,6 +555,42 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
         <View className="w-16" />
       </View>
 
+      {/* Segmented Control */}
+      <View className="px-4 py-3 bg-white border-b border-neutral-100">
+        <View className="flex-row bg-neutral-100 rounded-xl p-1">
+          <Pressable
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              setActiveSegment("signup");
+            }}
+            className={`flex-1 py-2.5 rounded-lg ${activeSegment === "signup" ? "bg-white shadow-sm" : ""}`}
+          >
+            <Text
+              className={`text-sm font-medium text-center ${
+                activeSegment === "signup" ? "text-neutral-900" : "text-neutral-500"
+              }`}
+            >
+              Page 1: Signup
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              setActiveSegment("demandCheck");
+            }}
+            className={`flex-1 py-2.5 rounded-lg ${activeSegment === "demandCheck" ? "bg-white shadow-sm" : ""}`}
+          >
+            <Text
+              className={`text-sm font-medium text-center ${
+                activeSegment === "demandCheck" ? "text-neutral-900" : "text-neutral-500"
+              }`}
+            >
+              Page 2: Demand Check
+            </Text>
+          </Pressable>
+        </View>
+      </View>
+
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         className="flex-1"
@@ -553,6 +601,35 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
+          {/* Page 2: Demand Check Editor */}
+          {activeSegment === "demandCheck" && (
+            <View>
+              <DemandCheckEditor
+                audienceOptions={audienceOptions}
+                onAudienceOptionsChange={setAudienceOptions}
+              />
+
+              {/* Save Button for Demand Check */}
+              <View className="mt-6">
+                <Pressable
+                  onPress={handleSave}
+                  disabled={isLoading || isImageUploading}
+                  className="bg-indigo-600 rounded-xl py-4 active:bg-indigo-700"
+                  style={{ opacity: isLoading || isImageUploading ? 0.6 : 1 }}
+                >
+                  <Text className="text-white font-bold text-base text-center">
+                    Save Changes
+                  </Text>
+                </Pressable>
+              </View>
+
+              <View style={{ height: insets.bottom + 20 }} />
+            </View>
+          )}
+
+          {/* Page 1: Signup Configuration */}
+          {activeSegment === "signup" && (
+            <View>
           {/* Product Name */}
           <TextInputField
             label="Product Name"
@@ -1148,6 +1225,8 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
           </Pressable>
 
           <View style={{ height: insets.bottom + 20 }} />
+            </View>
+          )}
         </ScrollView>
       </KeyboardAvoidingView>
     </View>
