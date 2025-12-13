@@ -21,6 +21,7 @@ interface PagesActions {
   updatePage: (pageId: string, data: Partial<PageFormData>) => Promise<boolean>;
   publishPage: (pageId: string) => Promise<boolean>;
   deletePage: (pageId: string) => Promise<boolean>;
+  deleteAllUserPages: (ownerId: string) => Promise<void>;
   getPageById: (pageId: string) => Page | undefined;
   getPageBySlug: (slug: string) => Page | undefined;
   getPageByShortId: (shortId: string) => Page | undefined;
@@ -263,6 +264,12 @@ const usePagesStore = create<PagesStore>()(
         }));
 
         return true;
+      },
+
+      deleteAllUserPages: async (ownerId: string) => {
+        set(state => ({
+          pages: state.pages.filter(p => p.ownerId !== ownerId),
+        }));
       },
 
       getPageById: (pageId: string) => {

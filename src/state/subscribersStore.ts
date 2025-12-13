@@ -22,6 +22,7 @@ interface SubscribersActions {
   addSubscriber: (pageId: string, email: string, name?: string, phone?: string, isTest?: boolean) => Promise<{ success: boolean; subscriberId?: string }>;
   deleteSubscriber: (subscriberId: string) => void;
   deleteAllTestSubscribers: (pageId: string) => void;
+  deleteAllUserSubscribers: (ownerId: string) => Promise<void>;
   sendMessage: (pageId: string, data: MessageFormData) => Promise<{ success: boolean; sent?: number; error?: string }>;
   clearError: () => void;
 }
@@ -121,6 +122,18 @@ const useSubscribersStore = create<SubscribersStore>()(
       deleteAllTestSubscribers: (pageId: string) => {
         set(state => ({
           subscribers: state.subscribers.filter(s => !(s.pageId === pageId && s.isTest)),
+        }));
+      },
+
+      deleteAllUserSubscribers: async (ownerId: string) => {
+        // Get all page IDs owned by this user from pagesStore
+        const userPageIds = usePagesStore.getState().pages
+          .filter(p => p.ownerId === ownerId)
+          .map(p => p.id);
+
+        set(state => ({
+          subscribers: state.subscribers.filter(s => !userPageIds.includes(s.pageId)),
+          messages: state.messages.filter(m => !userPageIds.includes(m.pageId)),
         }));
       },
 

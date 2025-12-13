@@ -12,6 +12,7 @@ import TestFlowScreen from "../screens/Pages/TestFlowScreen";
 import DemandCheckScreen from "../screens/Pages/DemandCheckScreen";
 import ValidationConfirmationScreen from "../screens/Pages/ValidationConfirmationScreen";
 import SubscriberProfileScreen from "../screens/Pages/SubscriberProfileScreen";
+import ProfileScreen from "../screens/Pages/ProfileScreen";
 
 const Stack = createNativeStackNavigator<MainStackParamList>();
 
@@ -78,6 +79,13 @@ export default function AppNavigator() {
       <Stack.Screen
         name="SubscriberProfile"
         component={SubscriberProfileScreen}
+        options={{
+          animation: "slide_from_right",
+        }}
+      />
+      <Stack.Screen
+        name="Profile"
+        component={ProfileScreen}
         options={{
           animation: "slide_from_right",
         }}

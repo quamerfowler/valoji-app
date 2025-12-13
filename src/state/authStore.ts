@@ -16,6 +16,8 @@ interface AuthActions {
   signup: (email: string, password: string) => Promise<boolean>;
   logout: () => void;
   clearError: () => void;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<boolean>;
+  deleteAccount: () => Promise<boolean>;
 }
 
 type AuthStore = AuthState & AuthActions;
@@ -54,7 +56,7 @@ loadCredentials();
 
 const useAuthStore = create<AuthStore>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       user: null,
       isLoading: false,
       error: null,
@@ -133,6 +135,66 @@ const useAuthStore = create<AuthStore>()(
 
       clearError: () => {
         set({ error: null });
+      },
+
+      changePassword: async (currentPassword: string, newPassword: string) => {
+        set({ isLoading: true, error: null });
+
+        const user = get().user;
+        if (!user) {
+          set({ isLoading: false, error: "Not logged in" });
+          return false;
+        }
+
+        await loadCredentials();
+
+        const normalizedEmail = user.email.toLowerCase().trim();
+
+        if (!credentials[normalizedEmail]) {
+          set({ isLoading: false, error: "Account not found" });
+          return false;
+        }
+
+        if (credentials[normalizedEmail].password !== currentPassword) {
+          set({ isLoading: false, error: "Current password is incorrect" });
+          return false;
+        }
+
+        if (newPassword.length < 6) {
+          set({ isLoading: false, error: "New password must be at least 6 characters" });
+          return false;
+        }
+
+        // Update password
+        credentials[normalizedEmail].password = newPassword;
+        await saveCredentials();
+
+        set({ isLoading: false, error: null });
+        return true;
+      },
+
+      deleteAccount: async () => {
+        set({ isLoading: true, error: null });
+
+        const user = get().user;
+        if (!user) {
+          set({ isLoading: false, error: "Not logged in" });
+          return false;
+        }
+
+        await loadCredentials();
+
+        const normalizedEmail = user.email.toLowerCase().trim();
+
+        // Delete credentials
+        if (credentials[normalizedEmail]) {
+          delete credentials[normalizedEmail];
+          await saveCredentials();
+        }
+
+        // Clear user state
+        set({ user: null, isLoading: false, error: null });
+        return true;
       },
     }),
     {

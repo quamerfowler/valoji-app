@@ -271,6 +271,7 @@ export type MainStackParamList = {
   PageEditor: { pageId?: string };
   SubscribersMessaging: { pageId: string };
   WaitlistAnalytics: { pageId: string };
+  Profile: undefined;
   EmailPreview: {
     subject: string;
     bodyMarkdown: string;

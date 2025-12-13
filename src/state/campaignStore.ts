@@ -62,6 +62,7 @@ interface CampaignActions {
   getCampaignsByWaitlistId: (waitlistId: string) => Campaign[];
   getCampaignsByOwnerId: (ownerId: string) => Campaign[];
   cancelCampaign: (campaignId: string) => void;
+  deleteAllUserCampaigns: (ownerId: string) => Promise<void>;
 
   // Batch management
   getBatchesByCampaignId: (campaignId: string) => CampaignBatch[];
@@ -263,6 +264,19 @@ const useCampaignStore = create<CampaignStore>()(
             get().updateBatch(batch.id, { status: "failed", error: "Campaign canceled" });
           }
         });
+      },
+
+      deleteAllUserCampaigns: async (ownerId: string) => {
+        // Get all campaign IDs owned by this user
+        const userCampaignIds = get().campaigns
+          .filter(c => c.ownerId === ownerId)
+          .map(c => c.id);
+
+        set(state => ({
+          campaigns: state.campaigns.filter(c => c.ownerId !== ownerId),
+          batches: state.batches.filter(b => !userCampaignIds.includes(b.campaignId)),
+          dailyUsage: state.dailyUsage.filter(u => u.ownerId !== ownerId),
+        }));
       },
 
       // ============================================

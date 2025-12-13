@@ -58,6 +58,9 @@ interface ValidationActions {
   getDemandSignals: (pageId: string, totalSignups: number) => DemandSignals;
   getValidationVerdict: (signals: DemandSignals) => ValidationVerdict;
 
+  // User data deletion
+  deleteAllUserValidations: (ownerId: string) => Promise<void>;
+
   clearError: () => void;
 }
 
@@ -331,6 +334,19 @@ const useValidationStore = create<ValidationStore>()(
         }
 
         return "MEDIUM_RISK";
+      },
+
+      deleteAllUserValidations: async (ownerId: string) => {
+        // Get all page IDs owned by this user from pagesStore
+        const usePagesStore = (await import("./pagesStore")).default;
+        const userPageIds = usePagesStore.getState().pages
+          .filter(p => p.ownerId === ownerId)
+          .map(p => p.id);
+
+        set(state => ({
+          validationResponses: state.validationResponses.filter(r => !userPageIds.includes(r.pageId)),
+          pageAnalytics: state.pageAnalytics.filter(a => !userPageIds.includes(a.pageId)),
+        }));
       },
 
       clearError: () => {

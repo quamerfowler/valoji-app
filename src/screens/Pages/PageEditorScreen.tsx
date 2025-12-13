@@ -594,7 +594,12 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
         <Text className="text-lg font-semibold text-neutral-900">
           {isEditing ? "Edit Page" : "New Page"}
         </Text>
-        <View className="w-16" />
+        <Pressable
+          onPress={() => navigation.navigate("Profile")}
+          className="p-2 rounded-lg active:bg-neutral-100"
+        >
+          <Ionicons name="person-circle-outline" size={24} color="#525252" />
+        </Pressable>
       </View>
 
       {/* Segmented Control */}

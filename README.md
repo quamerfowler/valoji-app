@@ -5,6 +5,14 @@ A Linktree-style mobile app for creating waitlist landing pages. Create beautifu
 ## Features
 
 - **User Authentication**: Sign up and log in with email/password
+- **Profile & Account Management** (NEW - Apple/Google Compliance)
+  - Profile icon accessible from all main screens (Dashboard, Edit, Analytics, Subscribers)
+  - View account email and creation date
+  - Change password functionality
+  - Log out
+  - **Delete Account**: Full account deletion with confirmation modal
+    - Permanently deletes: user account, all pages, all subscribers, all analytics, all campaigns, all test data
+    - Compliant with Apple App Store and Google Play account deletion requirements
 - **Create Landing Pages**: Design beautiful waitlist pages with customizable branding
   - Logo upload via image picker (stored locally)
   - Social media integration with tappable links
@@ -224,6 +232,12 @@ All percentages calculated from **total signups** (not completions):
     - Stores responses with meaning buckets for analytics integrity
     - Converts meaning buckets to legacy format for backward-compatible analytics
 12. **ValidationConfirmationScreen** - Final confirmation after completing demand check
+13. **ProfileScreen** (NEW) - Account management screen
+    - Profile icon accessible from top-right of Dashboard, Edit, Analytics, Subscribers screens
+    - Shows user email and account creation date
+    - Change password with current password verification
+    - Log out action
+    - Delete account with full data cleanup (Apple/Google compliant)
 
 ## Current Implementation
 

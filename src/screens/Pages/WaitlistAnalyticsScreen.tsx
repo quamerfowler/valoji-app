@@ -295,7 +295,12 @@ export default function WaitlistAnalyticsScreen({
             <Text className="text-neutral-600 text-base ml-1">Back</Text>
           </Pressable>
           <Text className="text-lg font-semibold text-neutral-900">Analytics</Text>
-          <View className="w-16" />
+          <Pressable
+            onPress={() => navigation.navigate("Profile")}
+            className="p-2 rounded-lg active:bg-neutral-100"
+          >
+            <Ionicons name="person-circle-outline" size={24} color="#525252" />
+          </Pressable>
         </View>
 
         <Text className="text-base font-medium text-neutral-700">{page.name}</Text>

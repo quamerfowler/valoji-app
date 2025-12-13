@@ -372,15 +372,23 @@ export default function SubscribersMessagingScreen({
             <Ionicons name="chevron-back" size={24} color="#525252" />
             <Text className="text-neutral-600 text-base ml-1">Back</Text>
           </Pressable>
-          <Pressable
-            onPress={() => setShowComposeModal(true)}
-            className="flex-row items-center bg-indigo-600 px-4 py-2 rounded-xl active:bg-indigo-700"
-            disabled={!!activeCampaign}
-            style={{ opacity: activeCampaign ? 0.5 : 1 }}
-          >
-            <Ionicons name="mail-outline" size={16} color="#FFFFFF" />
-            <Text className="text-white font-semibold ml-1.5">Send Message</Text>
-          </Pressable>
+          <View className="flex-row items-center gap-2">
+            <Pressable
+              onPress={() => setShowComposeModal(true)}
+              className="flex-row items-center bg-indigo-600 px-4 py-2 rounded-xl active:bg-indigo-700"
+              disabled={!!activeCampaign}
+              style={{ opacity: activeCampaign ? 0.5 : 1 }}
+            >
+              <Ionicons name="mail-outline" size={16} color="#FFFFFF" />
+              <Text className="text-white font-semibold ml-1.5">Send</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => navigation.navigate("Profile")}
+              className="p-2 rounded-lg active:bg-neutral-100"
+            >
+              <Ionicons name="person-circle-outline" size={24} color="#525252" />
+            </Pressable>
+          </View>
         </View>
 
         {/* Page Info */}

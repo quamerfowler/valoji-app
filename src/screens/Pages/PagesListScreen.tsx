@@ -1,5 +1,5 @@
 import React, { useCallback, useState, useMemo } from "react";
-import { View, Text, ScrollView, Pressable, Alert, TextInput } from "react-native";
+import { View, Text, ScrollView, Pressable, TextInput } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { Ionicons } from "@expo/vector-icons";
@@ -21,7 +21,6 @@ export default function PagesListScreen({ navigation }: PagesListScreenProps) {
 
   const userId = useAuthStore(s => s.user?.id);
   const userEmail = useAuthStore(s => s.user?.email);
-  const logout = useAuthStore(s => s.logout);
 
   const pages = usePagesStore(s => s.pages);
   const userPages = pages.filter(p => p.ownerId === userId).sort((a, b) => b.updatedAt - a.updatedAt);
@@ -93,17 +92,6 @@ export default function PagesListScreen({ navigation }: PagesListScreenProps) {
     }
   }, [showToast]);
 
-  const handleLogout = () => {
-    Alert.alert(
-      "Sign Out",
-      "Are you sure you want to sign out?",
-      [
-        { text: "Cancel", style: "cancel" },
-        { text: "Sign Out", style: "destructive", onPress: logout },
-      ]
-    );
-  };
-
   return (
     <View className="flex-1 bg-neutral-50">
       {/* Header */}
@@ -129,10 +117,10 @@ export default function PagesListScreen({ navigation }: PagesListScreenProps) {
               <Text className="text-white font-semibold ml-1">New</Text>
             </Pressable>
             <Pressable
-              onPress={handleLogout}
+              onPress={() => navigation.navigate("Profile")}
               className="bg-neutral-100 p-2.5 rounded-xl active:bg-neutral-200"
             >
-              <Ionicons name="log-out-outline" size={20} color="#525252" />
+              <Ionicons name="person-circle-outline" size={20} color="#525252" />
             </Pressable>
           </View>
         </View>
