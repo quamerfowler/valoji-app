@@ -1139,7 +1139,7 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
             </View>
 
             {/* Collect Phone Toggle */}
-            <View className="flex-row items-center justify-between">
+            <View className="flex-row items-center justify-between mb-3">
               <View className="flex-1 mr-3">
                 <Text className="text-sm font-medium text-neutral-700">Collect phone number</Text>
                 <Text className="text-xs text-neutral-500 mt-0.5">Add phone field to signup form</Text>
@@ -1151,16 +1151,9 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
                 thumbColor="#FFFFFF"
               />
             </View>
-          </View>
-
-          {/* Explainer Video Section */}
-          <View className="bg-neutral-50 rounded-2xl p-4 mb-6">
-            <Text className="text-xs font-semibold text-neutral-400 uppercase tracking-wide mb-3">
-              Explainer Video (Optional)
-            </Text>
 
             {/* Show Explainer Video Toggle */}
-            <View className="flex-row items-center justify-between mb-4">
+            <View className={`flex-row items-center justify-between ${showExplainerVideo ? "mb-3" : ""}`}>
               <View className="flex-1 mr-3">
                 <Text className="text-sm font-medium text-neutral-700">Show explainer video</Text>
                 <Text className="text-xs text-neutral-500 mt-0.5">Embed a YouTube video on your signup page</Text>
@@ -1182,7 +1175,7 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
 
             {/* YouTube URL Input - Only show when toggle is ON */}
             {showExplainerVideo && (
-              <View>
+              <View className="mt-2 pt-3 border-t border-neutral-200">
                 <Text className="text-sm font-medium text-neutral-700 mb-2">YouTube URL</Text>
                 <TextInput
                   className={`bg-white border rounded-xl px-4 py-3 text-base text-neutral-900 ${
