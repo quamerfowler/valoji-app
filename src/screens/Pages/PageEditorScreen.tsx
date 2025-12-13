@@ -1035,7 +1035,11 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
             </View>
           </View>
 
-          {/* Preview Button */}
+          {/* ============================================ */}
+          {/* ACTION BUTTONS - Clear vertical hierarchy */}
+          {/* ============================================ */}
+
+          {/* 1. Full Page Preview - Secondary/outline, view-only */}
           <Pressable
             onPress={() => {
               navigation.navigate("PageFullPreview", {
@@ -1054,55 +1058,19 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
                 collectPhone,
               });
             }}
-            className="bg-white border-2 border-indigo-600 rounded-xl py-3.5 px-4 mb-6 active:bg-indigo-50"
+            className="bg-white border border-neutral-300 rounded-xl py-3.5 mb-3 active:bg-neutral-50"
           >
             <View className="flex-row items-center justify-center">
-              <Ionicons name="eye-outline" size={20} color="#6366F1" />
-              <Text className="text-indigo-600 font-semibold text-base ml-2">
+              <Ionicons name="eye-outline" size={18} color="#525252" />
+              <Text className="text-neutral-700 font-semibold text-base ml-2">
                 Full Page Preview
               </Text>
             </View>
           </Pressable>
 
-          {/* Action Buttons - Two-button row */}
-          <View className="flex-row gap-3 mb-4">
-            <View className="flex-1">
-              <PrimaryButton
-                title={isEditing ? "Save Changes" : "Save as Draft"}
-                onPress={handleSave}
-                loading={isLoading}
-                disabled={isImageUploading}
-                variant="secondary"
-              />
-            </View>
-            <View className="flex-1">
-              <PrimaryButton
-                title="Publish"
-                onPress={handlePublish}
-                loading={isLoading}
-                disabled={isImageUploading}
-              />
-            </View>
-          </View>
-
-          {/* Delete Button - Separated, lower priority */}
-          {isEditing && (
-            <Pressable
-              onPress={handleDelete}
-              className="py-3 mb-4"
-            >
-              <Text className="text-red-500 text-sm font-medium text-center">
-                Delete Page
-              </Text>
-            </Pressable>
-          )}
-
-          {/* Testing Section - Single action only */}
+          {/* 2. Test Full Flow - Secondary, safe testing */}
           {isEditing && existingPage && (
-            <View className="bg-neutral-50 rounded-xl p-4">
-              <Text className="text-sm font-semibold text-neutral-700 mb-3">
-                Testing
-              </Text>
+            <View className="mb-3">
               <Pressable
                 onPress={() => {
                   navigation.navigate("TestFlow", {
@@ -1122,18 +1090,56 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
                     collectPhone,
                   });
                 }}
-                className="bg-white border border-neutral-200 rounded-xl py-3 px-4 flex-row items-center justify-center active:bg-neutral-50"
+                className="bg-white border border-neutral-300 rounded-xl py-3.5 active:bg-neutral-50"
               >
-                <Ionicons name="flask-outline" size={18} color="#525252" />
-                <Text className="text-neutral-700 font-medium text-sm ml-2">
-                  Test Full Flow
-                </Text>
+                <View className="flex-row items-center justify-center">
+                  <Ionicons name="flask-outline" size={18} color="#525252" />
+                  <Text className="text-neutral-700 font-semibold text-base ml-2">
+                    Test Full Flow
+                  </Text>
+                </View>
               </Pressable>
-              <Text className="text-xs text-neutral-400 mt-2 text-center">
+              <Text className="text-xs text-neutral-400 mt-1.5 text-center">
                 Test submissions are excluded from analytics
               </Text>
             </View>
           )}
+
+          {/* 3. Save Changes - Neutral/muted primary */}
+          <Pressable
+            onPress={handleSave}
+            disabled={isLoading || isImageUploading}
+            className="bg-neutral-100 border border-neutral-200 rounded-xl py-3.5 mb-3 active:bg-neutral-200"
+            style={{ opacity: isLoading || isImageUploading ? 0.6 : 1 }}
+          >
+            <Text className="text-neutral-800 font-semibold text-base text-center">
+              {isEditing ? "Save Changes" : "Save as Draft"}
+            </Text>
+          </Pressable>
+
+          {/* 4. Delete Page - Destructive, separated from Publish */}
+          {isEditing && (
+            <Pressable
+              onPress={handleDelete}
+              className="bg-white border border-red-200 rounded-xl py-3.5 mb-3 active:bg-red-50"
+            >
+              <Text className="text-red-600 font-semibold text-base text-center">
+                Delete Page
+              </Text>
+            </Pressable>
+          )}
+
+          {/* 5. Publish - PRIMARY ACTION, full-width, dominant */}
+          <Pressable
+            onPress={handlePublish}
+            disabled={isLoading || isImageUploading}
+            className="bg-indigo-600 rounded-xl py-4 active:bg-indigo-700"
+            style={{ opacity: isLoading || isImageUploading ? 0.6 : 1 }}
+          >
+            <Text className="text-white font-bold text-lg text-center">
+              Publish
+            </Text>
+          </Pressable>
 
           <View style={{ height: insets.bottom + 20 }} />
         </ScrollView>
