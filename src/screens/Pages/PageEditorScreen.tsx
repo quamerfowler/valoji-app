@@ -1064,89 +1064,71 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
             </View>
           </Pressable>
 
-          {/* Action Buttons */}
-          <View className="gap-3">
-            <PrimaryButton
-              title={isEditing ? "Save Changes" : "Save as Draft"}
-              onPress={handleSave}
-              loading={isLoading}
-              disabled={isImageUploading}
-              variant="secondary"
-            />
-            <PrimaryButton
-              title="Publish"
-              onPress={handlePublish}
-              loading={isLoading}
-              disabled={isImageUploading}
-            />
-            {isEditing && (
+          {/* Action Buttons - Two-button row */}
+          <View className="flex-row gap-3 mb-4">
+            <View className="flex-1">
               <PrimaryButton
-                title="Delete Page"
-                onPress={handleDelete}
-                variant="danger"
+                title={isEditing ? "Save Changes" : "Save as Draft"}
+                onPress={handleSave}
+                loading={isLoading}
+                disabled={isImageUploading}
+                variant="secondary"
               />
-            )}
+            </View>
+            <View className="flex-1">
+              <PrimaryButton
+                title="Publish"
+                onPress={handlePublish}
+                loading={isLoading}
+                disabled={isImageUploading}
+              />
+            </View>
           </View>
 
-          {/* Testing Section */}
+          {/* Delete Button - Separated, lower priority */}
+          {isEditing && (
+            <Pressable
+              onPress={handleDelete}
+              className="py-3 mb-4"
+            >
+              <Text className="text-red-500 text-sm font-medium text-center">
+                Delete Page
+              </Text>
+            </Pressable>
+          )}
+
+          {/* Testing Section - Single action only */}
           {isEditing && existingPage && (
-            <View className="mt-6 bg-neutral-50 rounded-xl p-4">
+            <View className="bg-neutral-50 rounded-xl p-4">
               <Text className="text-sm font-semibold text-neutral-700 mb-3">
                 Testing
               </Text>
-              <View className="gap-2">
-                <Pressable
-                  onPress={() => {
-                    navigation.navigate("PageFullPreview", {
-                      name: formData.name,
-                      headline: formData.headline,
-                      subheadline: formData.subheadline,
-                      buttonLabel: formData.buttonLabel,
-                      primaryColor: formData.primaryColor,
-                      logoUrl,
-                      socialHandle,
-                      socialUrl,
-                      bottomImageUrl,
-                      showLogo,
-                      showBottomImage,
-                      collectName,
-                      collectPhone,
-                    });
-                  }}
-                  className="bg-white border border-neutral-200 rounded-xl py-3 px-4 flex-row items-center justify-center active:bg-neutral-50"
-                >
-                  <Ionicons name="eye-outline" size={18} color="#525252" />
-                  <Text className="text-neutral-700 font-medium text-sm ml-2">
-                    Preview Landing Page
-                  </Text>
-                </Pressable>
-                <Pressable
-                  onPress={() => {
-                    navigation.navigate("TestFlow", {
-                      pageId: existingPage.id,
-                      name: formData.name,
-                      headline: formData.headline,
-                      subheadline: formData.subheadline,
-                      buttonLabel: formData.buttonLabel,
-                      primaryColor: formData.primaryColor,
-                      logoUrl,
-                      socialHandle,
-                      socialUrl,
-                      bottomImageUrl,
-                      showLogo,
-                      showBottomImage,
-                      collectName,
-                      collectPhone,
-                    });
-                  }}
-                  className="bg-white border border-neutral-200 rounded-xl py-3 px-4 flex-row items-center justify-center active:bg-neutral-50"
-                >
-                  <Ionicons name="flask-outline" size={18} color="#525252" />
-                  <Text className="text-neutral-700 font-medium text-sm ml-2">
-                    Test Full Flow
-                  </Text>
-                </Pressable>
-              </View>
+              <Pressable
+                onPress={() => {
+                  navigation.navigate("TestFlow", {
+                    pageId: existingPage.id,
+                    name: formData.name,
+                    headline: formData.headline,
+                    subheadline: formData.subheadline,
+                    buttonLabel: formData.buttonLabel,
+                    primaryColor: formData.primaryColor,
+                    logoUrl,
+                    socialHandle,
+                    socialUrl,
+                    bottomImageUrl,
+                    showLogo,
+                    showBottomImage,
+                    collectName,
+                    collectPhone,
+                  });
+                }}
+                className="bg-white border border-neutral-200 rounded-xl py-3 px-4 flex-row items-center justify-center active:bg-neutral-50"
+              >
+                <Ionicons name="flask-outline" size={18} color="#525252" />
+                <Text className="text-neutral-700 font-medium text-sm ml-2">
+                  Test Full Flow
+                </Text>
+              </Pressable>
               <Text className="text-xs text-neutral-400 mt-2 text-center">
                 Test submissions are excluded from analytics
               </Text>

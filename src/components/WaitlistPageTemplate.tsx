@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { View, Text, Image, TextInput, Pressable, Linking } from "react-native";
+import { View, Text, Image, TextInput, Pressable, Linking, ActivityIndicator } from "react-native";
 
 export interface WaitlistPageTemplateProps {
   // Core fields
@@ -24,6 +24,12 @@ export interface WaitlistPageTemplateProps {
   isPreview?: boolean;
   // Scale for embedded preview
   scale?: "full" | "embedded";
+  // Form submission callback (for interactive mode)
+  onSubmit?: (data: { email: string; name?: string; phone?: string }) => Promise<void>;
+  // Loading state for submit
+  isSubmitting?: boolean;
+  // Error message
+  error?: string | null;
 }
 
 export default function WaitlistPageTemplate({
@@ -42,11 +48,19 @@ export default function WaitlistPageTemplate({
   collectPhone = false,
   isPreview = true,
   scale = "full",
+  onSubmit,
+  isSubmitting = false,
+  error,
 }: WaitlistPageTemplateProps) {
   const isEmbedded = scale === "embedded";
 
   // Brand color for links
   const brandColor = buttonColor || "#6D4AFF";
+
+  // Form state (only used when not in preview mode)
+  const [email, setEmail] = useState("");
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
 
   // Track promo image aspect ratio for proper sizing
   const [promoImageAspectRatio, setPromoImageAspectRatio] = useState<number | null>(null);
@@ -72,6 +86,16 @@ export default function WaitlistPageTemplate({
     if (socialLinkUrl && !isPreview) {
       Linking.openURL(socialLinkUrl).catch(() => {
         // Silently fail if URL cannot be opened
+      });
+    }
+  };
+
+  const handleFormSubmit = async () => {
+    if (onSubmit && !isSubmitting) {
+      await onSubmit({
+        email: email.trim(),
+        name: collectName ? name.trim() : undefined,
+        phone: collectPhone ? phone.trim() : undefined,
       });
     }
   };
@@ -178,6 +202,9 @@ export default function WaitlistPageTemplate({
               <TextInput
                 placeholder="Name"
                 placeholderTextColor="#9CA3AF"
+                value={name}
+                onChangeText={setName}
+                editable={!isSubmitting}
                 style={{
                   fontSize: isEmbedded ? 14 : 16,
                   color: "#0B0F19",
@@ -210,6 +237,9 @@ export default function WaitlistPageTemplate({
               placeholderTextColor="#9CA3AF"
               keyboardType="email-address"
               autoCapitalize="none"
+              value={email}
+              onChangeText={setEmail}
+              editable={!isSubmitting}
               style={{
                 fontSize: isEmbedded ? 14 : 16,
                 color: "#0B0F19",
@@ -241,6 +271,9 @@ export default function WaitlistPageTemplate({
                 placeholder="Phone number"
                 placeholderTextColor="#9CA3AF"
                 keyboardType="phone-pad"
+                value={phone}
+                onChangeText={setPhone}
+                editable={!isSubmitting}
                 style={{
                   fontSize: isEmbedded ? 14 : 16,
                   color: "#0B0F19",
@@ -250,23 +283,39 @@ export default function WaitlistPageTemplate({
           </View>
         )}
 
+        {/* Error Message */}
+        {error && (
+          <Text
+            className="text-red-500 text-center"
+            style={{ fontSize: isEmbedded ? 12 : 14 }}
+          >
+            {error}
+          </Text>
+        )}
+
         {/* CTA Button */}
         <Pressable
+          onPress={handleFormSubmit}
+          disabled={isPreview || isSubmitting}
           style={{
             height: isEmbedded ? 44 : 56,
             borderRadius: 14,
             backgroundColor: brandColor,
             justifyContent: "center",
             alignItems: "center",
+            opacity: isSubmitting ? 0.7 : 1,
           }}
-          disabled={isPreview}
         >
-          <Text
-            className="text-white font-extrabold"
-            style={{ fontSize: isEmbedded ? 15 : 18 }}
-          >
-            {buttonLabel || "Join Waitlist"}
-          </Text>
+          {isSubmitting ? (
+            <ActivityIndicator color="#FFFFFF" />
+          ) : (
+            <Text
+              className="text-white font-extrabold"
+              style={{ fontSize: isEmbedded ? 15 : 18 }}
+            >
+              {buttonLabel || "Join Waitlist"}
+            </Text>
+          )}
         </Pressable>
       </View>
 

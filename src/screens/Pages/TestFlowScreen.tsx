@@ -1,10 +1,9 @@
-import React, { useState } from "react";
+import React, { useState, useCallback } from "react";
 import {
   View,
   Text,
   ScrollView,
   Pressable,
-  TextInput,
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
@@ -45,68 +44,69 @@ export default function TestFlowScreen({
 
   const addSubscriber = useSubscribersStore((s) => s.addSubscriber);
 
-  // Form state
-  const [email, setEmail] = useState("test@example.com");
-  const [userName, setUserName] = useState("");
-  const [phone, setPhone] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = async () => {
-    if (!email.trim()) {
-      setError("Please enter an email");
-      return;
-    }
+  // Handle form submission - same behavior as real flow, but flagged as test
+  const handleSubmit = useCallback(
+    async (data: { email: string; name?: string; phone?: string }) => {
+      if (!data.email.trim()) {
+        setError("Please enter an email");
+        return;
+      }
 
-    setIsSubmitting(true);
-    setError(null);
+      setIsSubmitting(true);
+      setError(null);
 
-    // Add as test subscriber
-    const result = await addSubscriber(
-      pageId,
-      email,
-      userName || undefined,
-      phone || undefined,
-      true // isTest = true
-    );
-
-    setIsSubmitting(false);
-
-    if (result.success && result.subscriberId) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-
-      // Navigate to demand check with test flag
-      navigation.replace("DemandCheck", {
+      // Add as test subscriber (isTest = true)
+      const result = await addSubscriber(
         pageId,
-        subscriberId: result.subscriberId,
-        isTest: true,
-      });
-    } else {
-      setError("Failed to submit. Please try again.");
-    }
-  };
+        data.email,
+        data.name,
+        data.phone,
+        true // isTest = true
+      );
+
+      setIsSubmitting(false);
+
+      if (result.success && result.subscriberId) {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+
+        // Navigate to demand check with test flag - same as real flow
+        navigation.replace("DemandCheck", {
+          pageId,
+          subscriberId: result.subscriberId,
+          isTest: true,
+        });
+      } else {
+        setError("Please enter a valid email address");
+      }
+    },
+    [pageId, addSubscriber, navigation]
+  );
 
   return (
     <View className="flex-1 bg-white">
-      {/* Test Mode Header */}
+      {/* Test Mode Banner - Only visual difference from real flow */}
       <View
-        className="bg-amber-500 px-4 py-2"
-        style={{ paddingTop: insets.top + 8 }}
+        className="bg-amber-500"
+        style={{ paddingTop: insets.top }}
       >
-        <View className="flex-row items-center justify-between">
+        <View className="flex-row items-center justify-between px-4 py-2">
           <Pressable
             onPress={() => navigation.goBack()}
-            className="flex-row items-center"
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >
-            <Text className="text-white font-medium">Cancel</Text>
+            <Text className="text-white font-medium text-sm">Cancel</Text>
           </Pressable>
           <Text className="text-white font-bold text-sm">
-            TEST MODE - Data will not count
+            TEST MODE — Data will not count
           </Text>
           <View className="w-12" />
         </View>
       </View>
 
+      {/* Actual Landing Page - Same UI, same form, same experience */}
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         className="flex-1"
@@ -117,112 +117,26 @@ export default function TestFlowScreen({
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          {/* Landing Page Preview (non-interactive) */}
-          <View className="opacity-40 pointer-events-none">
-            <WaitlistPageTemplate
-              title={name}
-              headline={headline}
-              subheadline={subheadline}
-              buttonLabel={buttonLabel}
-              buttonColor={primaryColor}
-              logoUrl={logoUrl}
-              showLogo={showLogo}
-              bottomPromoImageUrl={bottomImageUrl}
-              showBottomImage={showBottomImage}
-              socialHandle={socialHandle}
-              socialLinkUrl={socialUrl}
-              collectName={collectName}
-              collectPhone={collectPhone}
-              isPreview={true}
-              scale="full"
-            />
-          </View>
-
-          {/* Test Form Overlay */}
-          <View className="absolute inset-x-0 top-0 bottom-0 items-center justify-center px-6">
-            <View className="bg-white rounded-2xl p-6 shadow-xl w-full max-w-sm border border-neutral-200">
-              <Text className="text-lg font-bold text-neutral-900 text-center mb-1">
-                Test Signup Flow
-              </Text>
-              <Text className="text-sm text-neutral-500 text-center mb-6">
-                Enter test data to simulate the full flow
-              </Text>
-
-              {/* Email Input */}
-              <View className="mb-4">
-                <Text className="text-sm font-medium text-neutral-700 mb-1.5">
-                  Email
-                </Text>
-                <TextInput
-                  className="bg-neutral-50 border border-neutral-200 rounded-xl px-4 py-3 text-base text-neutral-900"
-                  placeholder="test@example.com"
-                  placeholderTextColor="#9CA3AF"
-                  value={email}
-                  onChangeText={setEmail}
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  autoComplete="email"
-                />
-              </View>
-
-              {/* Name Input (if collecting) */}
-              {collectName && (
-                <View className="mb-4">
-                  <Text className="text-sm font-medium text-neutral-700 mb-1.5">
-                    Name
-                  </Text>
-                  <TextInput
-                    className="bg-neutral-50 border border-neutral-200 rounded-xl px-4 py-3 text-base text-neutral-900"
-                    placeholder="Test User"
-                    placeholderTextColor="#9CA3AF"
-                    value={userName}
-                    onChangeText={setUserName}
-                    autoCapitalize="words"
-                  />
-                </View>
-              )}
-
-              {/* Phone Input (if collecting) */}
-              {collectPhone && (
-                <View className="mb-4">
-                  <Text className="text-sm font-medium text-neutral-700 mb-1.5">
-                    Phone
-                  </Text>
-                  <TextInput
-                    className="bg-neutral-50 border border-neutral-200 rounded-xl px-4 py-3 text-base text-neutral-900"
-                    placeholder="555-555-5555"
-                    placeholderTextColor="#9CA3AF"
-                    value={phone}
-                    onChangeText={setPhone}
-                    keyboardType="phone-pad"
-                  />
-                </View>
-              )}
-
-              {/* Error Message */}
-              {error && (
-                <Text className="text-red-500 text-sm text-center mb-4">
-                  {error}
-                </Text>
-              )}
-
-              {/* Submit Button */}
-              <Pressable
-                onPress={handleSubmit}
-                disabled={isSubmitting}
-                className="py-4 rounded-xl active:opacity-90"
-                style={{ backgroundColor: primaryColor || "#6366F1" }}
-              >
-                <Text className="text-white font-semibold text-base text-center">
-                  {isSubmitting ? "Submitting..." : buttonLabel || "Join Waitlist"}
-                </Text>
-              </Pressable>
-
-              <Text className="text-xs text-neutral-400 text-center mt-4">
-                This will simulate the complete signup + demand check flow
-              </Text>
-            </View>
-          </View>
+          <WaitlistPageTemplate
+            title={name}
+            headline={headline}
+            subheadline={subheadline}
+            buttonLabel={buttonLabel}
+            buttonColor={primaryColor}
+            logoUrl={logoUrl}
+            showLogo={showLogo}
+            bottomPromoImageUrl={bottomImageUrl}
+            showBottomImage={showBottomImage}
+            socialHandle={socialHandle}
+            socialLinkUrl={socialUrl}
+            collectName={collectName}
+            collectPhone={collectPhone}
+            isPreview={false}
+            scale="full"
+            onSubmit={handleSubmit}
+            isSubmitting={isSubmitting}
+            error={error}
+          />
         </ScrollView>
       </KeyboardAvoidingView>
     </View>
