@@ -611,6 +611,36 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
           {/* Page 2: Demand Check Editor */}
           {activeSegment === "demandCheck" && (
             <View>
+              {/* Preview Demand Check Button */}
+              {isEditing && existingPage && (
+                <Pressable
+                  onPress={() => {
+                    navigation.navigate("TestFlow", {
+                      pageId: existingPage.id,
+                      name: formData.name,
+                      headline: formData.headline,
+                      subheadline: formData.subheadline,
+                      buttonLabel: formData.buttonLabel,
+                      primaryColor: formData.primaryColor,
+                      logoUrl,
+                      socialHandle,
+                      socialUrl,
+                      bottomImageUrl,
+                      showLogo,
+                      showBottomImage,
+                      collectName,
+                      collectPhone,
+                    });
+                  }}
+                  className="flex-row items-center justify-center py-3 mb-6 bg-neutral-900 rounded-xl active:bg-neutral-800"
+                >
+                  <Ionicons name="flask-outline" size={18} color="#FFFFFF" />
+                  <Text className="text-white font-semibold text-sm ml-2">
+                    Preview Demand Check
+                  </Text>
+                </Pressable>
+              )}
+
               <DemandCheckEditorV2
                 demandCheckConfig={demandCheckConfig}
                 onConfigChange={setDemandCheckConfig}
