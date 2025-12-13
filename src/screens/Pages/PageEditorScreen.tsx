@@ -1036,43 +1036,45 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
           </View>
 
           {/* ============================================ */}
-          {/* ACTION BUTTONS - Clear vertical hierarchy */}
+          {/* ACTION BUTTONS - Three Intent Levels */}
           {/* ============================================ */}
 
-          {/* 1. Full Page Preview - Secondary/outline, view-only */}
-          <Pressable
-            onPress={() => {
-              navigation.navigate("PageFullPreview", {
-                name: formData.name,
-                headline: formData.headline,
-                subheadline: formData.subheadline,
-                buttonLabel: formData.buttonLabel,
-                primaryColor: formData.primaryColor,
-                logoUrl,
-                socialHandle,
-                socialUrl,
-                bottomImageUrl,
-                showLogo,
-                showBottomImage,
-                collectName,
-                collectPhone,
-              });
-            }}
-            className="bg-white border border-neutral-300 rounded-xl py-3.5 mb-3 active:bg-neutral-50"
-          >
-            <View className="flex-row items-center justify-center">
-              <Ionicons name="eye-outline" size={18} color="#525252" />
-              <Text className="text-neutral-700 font-semibold text-base ml-2">
-                Full Page Preview
-              </Text>
-            </View>
-          </Pressable>
+          {/* SECTION 1 — Exploration (Low Risk) */}
+          {/* Preview + Test side-by-side */}
+          <View className="flex-row gap-3 mb-4">
+            {/* Full Page Preview */}
+            <Pressable
+              onPress={() => {
+                navigation.navigate("PageFullPreview", {
+                  name: formData.name,
+                  headline: formData.headline,
+                  subheadline: formData.subheadline,
+                  buttonLabel: formData.buttonLabel,
+                  primaryColor: formData.primaryColor,
+                  logoUrl,
+                  socialHandle,
+                  socialUrl,
+                  bottomImageUrl,
+                  showLogo,
+                  showBottomImage,
+                  collectName,
+                  collectPhone,
+                });
+              }}
+              className="flex-1 bg-white border border-neutral-300 rounded-xl py-3.5 active:bg-neutral-50"
+            >
+              <View className="flex-row items-center justify-center">
+                <Ionicons name="eye-outline" size={16} color="#525252" />
+                <Text className="text-neutral-700 font-medium text-sm ml-1.5">
+                  Preview
+                </Text>
+              </View>
+            </Pressable>
 
-          {/* 2. Test Full Flow - Secondary, safe testing */}
-          {isEditing && existingPage && (
-            <View className="mb-3">
-              <Pressable
-                onPress={() => {
+            {/* Test Full Flow */}
+            <Pressable
+              onPress={() => {
+                if (existingPage) {
                   navigation.navigate("TestFlow", {
                     pageId: existingPage.id,
                     name: formData.name,
@@ -1089,54 +1091,58 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
                     collectName,
                     collectPhone,
                   });
-                }}
-                className="bg-white border border-neutral-300 rounded-xl py-3.5 active:bg-neutral-50"
-              >
-                <View className="flex-row items-center justify-center">
-                  <Ionicons name="flask-outline" size={18} color="#525252" />
-                  <Text className="text-neutral-700 font-semibold text-base ml-2">
-                    Test Full Flow
-                  </Text>
-                </View>
-              </Pressable>
-              <Text className="text-xs text-neutral-400 mt-1.5 text-center">
-                Test submissions are excluded from analytics
-              </Text>
-            </View>
-          )}
-
-          {/* 3. Save Changes - Neutral/muted primary */}
-          <Pressable
-            onPress={handleSave}
-            disabled={isLoading || isImageUploading}
-            className="bg-neutral-100 border border-neutral-200 rounded-xl py-3.5 mb-3 active:bg-neutral-200"
-            style={{ opacity: isLoading || isImageUploading ? 0.6 : 1 }}
-          >
-            <Text className="text-neutral-800 font-semibold text-base text-center">
-              {isEditing ? "Save Changes" : "Save as Draft"}
-            </Text>
-          </Pressable>
-
-          {/* 4. Delete Page - Destructive, separated from Publish */}
-          {isEditing && (
-            <Pressable
-              onPress={handleDelete}
-              className="bg-white border border-red-200 rounded-xl py-3.5 mb-3 active:bg-red-50"
+                }
+              }}
+              disabled={!isEditing || !existingPage}
+              className="flex-1 bg-white border border-neutral-300 rounded-xl py-3.5 active:bg-neutral-50"
+              style={{ opacity: !isEditing || !existingPage ? 0.5 : 1 }}
             >
-              <Text className="text-red-600 font-semibold text-base text-center">
-                Delete Page
+              <View className="flex-row items-center justify-center">
+                <Ionicons name="flask-outline" size={16} color="#525252" />
+                <Text className="text-neutral-700 font-medium text-sm ml-1.5">
+                  Test Flow
+                </Text>
+              </View>
+            </Pressable>
+          </View>
+
+          {/* SECTION 2 — Modification (Reversible) */}
+          {/* Save + Delete side-by-side */}
+          <View className="flex-row gap-3 mb-6">
+            {/* Save Changes */}
+            <Pressable
+              onPress={handleSave}
+              disabled={isLoading || isImageUploading}
+              className="flex-1 bg-neutral-100 border border-neutral-200 rounded-xl py-3.5 active:bg-neutral-200"
+              style={{ opacity: isLoading || isImageUploading ? 0.6 : 1 }}
+            >
+              <Text className="text-neutral-800 font-medium text-sm text-center">
+                {isEditing ? "Save Changes" : "Save Draft"}
               </Text>
             </Pressable>
-          )}
 
-          {/* 5. Publish - PRIMARY ACTION, full-width, dominant */}
+            {/* Delete Page */}
+            <Pressable
+              onPress={handleDelete}
+              disabled={!isEditing}
+              className="flex-1 bg-white border border-neutral-300 rounded-xl py-3.5 active:bg-red-50"
+              style={{ opacity: !isEditing ? 0.5 : 1 }}
+            >
+              <Text className="text-red-500 font-medium text-sm text-center">
+                Delete
+              </Text>
+            </Pressable>
+          </View>
+
+          {/* SECTION 3 — Commitment (Irreversible) */}
+          {/* Publish - Full width, isolated with extra spacing */}
           <Pressable
             onPress={handlePublish}
             disabled={isLoading || isImageUploading}
             className="bg-indigo-600 rounded-xl py-4 active:bg-indigo-700"
             style={{ opacity: isLoading || isImageUploading ? 0.6 : 1 }}
           >
-            <Text className="text-white font-bold text-lg text-center">
+            <Text className="text-white font-bold text-base text-center">
               Publish
             </Text>
           </Pressable>
