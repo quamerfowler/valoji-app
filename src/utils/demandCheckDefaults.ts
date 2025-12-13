@@ -87,10 +87,12 @@ export const createDefaultDemandQuestions = (): DemandQuestion[] => [
     signalType: "ACTION" as SignalType,
     systemLabel: "Behavior Proof",
     description: "Measures effort level already spent trying to solve the problem. Supports 2-4 options with flexible display text.",
-    displayQuestion: "How have you tried to solve this so far?",
+    displayQuestion: "How do you currently try to solve this problem?",
     options: [
-      createOption("Yes, I have tried other solutions", "EFFORT_MEDIUM", 0),
-      createOption("No, this would be my first attempt", "EFFORT_NONE", 1),
+      createOption("I use tools, systems, or structured methods", "EFFORT_HIGH", 0),
+      createOption("I do some research or ask people informally", "EFFORT_MEDIUM", 1),
+      createOption("I mostly guess or just try things", "EFFORT_LOW", 2),
+      createOption("None", "EFFORT_NONE", 3),
     ],
   },
 

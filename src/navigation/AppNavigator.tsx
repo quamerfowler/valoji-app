@@ -11,6 +11,7 @@ import EmailPreviewScreen from "../screens/Pages/EmailPreviewScreen";
 import TestFlowScreen from "../screens/Pages/TestFlowScreen";
 import DemandCheckScreen from "../screens/Pages/DemandCheckScreen";
 import ValidationConfirmationScreen from "../screens/Pages/ValidationConfirmationScreen";
+import SubscriberProfileScreen from "../screens/Pages/SubscriberProfileScreen";
 
 const Stack = createNativeStackNavigator<MainStackParamList>();
 
@@ -72,6 +73,13 @@ export default function AppNavigator() {
         component={ValidationConfirmationScreen}
         options={{
           animation: "fade",
+        }}
+      />
+      <Stack.Screen
+        name="SubscriberProfile"
+        component={SubscriberProfileScreen}
+        options={{
+          animation: "slide_from_right",
         }}
       />
     </Stack.Navigator>

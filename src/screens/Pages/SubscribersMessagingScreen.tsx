@@ -55,7 +55,10 @@ export default function SubscribersMessagingScreen({
 
   // Subscribers store
   const getSubscribersByPageId = useSubscribersStore(s => s.getSubscribersByPageId);
+  const getRealSubscribersByPageId = useSubscribersStore(s => s.getRealSubscribersByPageId);
   const subscribers = getSubscribersByPageId(pageId);
+  const realSubscribers = getRealSubscribersByPageId(pageId);
+  const realSubscriberCount = realSubscribers.length;
 
   // Campaign store
   const createCampaign = useCampaignStore(s => s.createCampaign);
@@ -384,9 +387,14 @@ export default function SubscribersMessagingScreen({
             {page.name}
           </Text>
           <View className="flex-row items-center">
-            <Text className="text-sm text-indigo-600 flex-1 mr-3" numberOfLines={1}>
-              {displayUrl}
-            </Text>
+            <Pressable
+              onPress={handleCopyLink}
+              className="flex-1 mr-3 active:opacity-70"
+            >
+              <Text className="text-sm text-indigo-600" numberOfLines={1}>
+                {displayUrl}
+              </Text>
+            </Pressable>
             <Pressable
               onPress={handleCopyLink}
               className="p-2.5 -m-1 active:bg-neutral-200 rounded-lg"
@@ -400,7 +408,7 @@ export default function SubscribersMessagingScreen({
             <View className="flex-row items-center bg-white px-3 py-1.5 rounded-full border border-neutral-200">
               <Ionicons name="people" size={14} color="#6B7280" />
               <Text className="text-sm font-medium text-neutral-700 ml-1.5">
-                {page.subscriberCount || 0} subscriber{page.subscriberCount !== 1 ? "s" : ""}
+                {realSubscriberCount} subscriber{realSubscriberCount !== 1 ? "s" : ""}
               </Text>
             </View>
             {/* Preview pill */}
@@ -546,6 +554,10 @@ export default function SubscribersMessagingScreen({
               <SubscriberListItem
                 key={subscriber.id}
                 subscriber={subscriber}
+                onPress={() => navigation.navigate("SubscriberProfile", {
+                  pageId,
+                  subscriberId: subscriber.id,
+                })}
               />
             ))}
           </View>

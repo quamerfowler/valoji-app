@@ -319,4 +319,8 @@ export type MainStackParamList = {
   ValidationConfirmation: {
     isTest: boolean;
   };
+  SubscriberProfile: {
+    pageId: string;
+    subscriberId: string;
+  };
 };

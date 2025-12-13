@@ -195,9 +195,11 @@ All percentages calculated from **total signups** (not completions):
      - Each option has editable displayText but locked meaning bucket
      - **Question 5 (Behavior Proof)**: Special editable question
        - Supports 2-4 flexible answer options
-       - Each option mapped to a system signal (High Effort, Medium Effort, Low Effort, No System)
+       - Each option mapped to a system signal (High Effort, Medium Effort, Low Effort, None)
+       - Default question: "How do you currently try to solve this problem?"
        - Creator can customize question text and option labels
        - System signals are not editable by users - they drive analytics
+       - Analytics interpretation: High/Medium/Low Effort = "Tried to solve before: Yes", None = "No"
        - Backward compatible with existing analytics
      - Drag-to-reorder options (visual order only, analytics unaffected)
      - Per-question "Reset to defaults" action
@@ -205,15 +207,23 @@ All percentages calculated from **total signups** (not completions):
      - Validation scoring rules transparency card
    - Testing section with "Preview" and "Test Flow" buttons
 5. **PageFullPreviewScreen** - Full-page preview of landing page with current form values (unsaved changes included)
-6. **SubscribersMessagingScreen** - View subscribers, analytics summary, and send messages with rich text editor
-7. **EmailPreviewScreen** - Preview HTML email before sending (WebView)
-8. **WaitlistAnalyticsScreen** - Detailed analytics with bar chart visualization and VALOJI demand funnel
-9. **TestFlowScreen** - Test mode landing page for simulating full signup flow (test data excluded from analytics)
-10. **DemandCheckScreen** - Part 2 demand validation questions with progress bar
+6. **SubscribersMessagingScreen** - View subscribers with qualification colors, search, and send messages with rich text editor
+   - Tappable link text to copy URL
+   - Subscriber list shows qualification color dots (green/yellow/red based on demand signals)
+   - Tap subscriber to view detailed profile
+7. **SubscriberProfileScreen** (NEW) - Detailed view of individual subscriber
+   - Email, timestamp, test/real badge
+   - All demand check answers with signal indicators
+   - Qualification summary (Strong/Mixed/Weak buyer signal)
+   - Color-coded qualification badge
+8. **EmailPreviewScreen** - Preview HTML email before sending (WebView)
+9. **WaitlistAnalyticsScreen** - Detailed analytics with bar chart visualization and VALOJI demand funnel
+10. **TestFlowScreen** - Test mode landing page for simulating full signup flow (test data excluded from analytics)
+11. **DemandCheckScreen** - Part 2 demand validation questions with progress bar
     - Uses page-specific demandCheckConfig for customized questions
     - Stores responses with meaning buckets for analytics integrity
     - Converts meaning buckets to legacy format for backward-compatible analytics
-11. **ValidationConfirmationScreen** - Final confirmation after completing demand check
+12. **ValidationConfirmationScreen** - Final confirmation after completing demand check
 
 ## Current Implementation
 

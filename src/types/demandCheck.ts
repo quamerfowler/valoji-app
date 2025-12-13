@@ -51,7 +51,7 @@ export const EFFORT_SIGNAL_LABELS: Record<EffortSignal, string> = {
   EFFORT_HIGH: "High Effort",
   EFFORT_MEDIUM: "Medium Effort",
   EFFORT_LOW: "Low Effort",
-  EFFORT_NONE: "No System",
+  EFFORT_NONE: "None",
 };
 
 // Option for a Demand Check question
@@ -134,7 +134,7 @@ export const MEANING_DISPLAY_LABELS: Record<OptionMeaning, string> = {
   EFFORT_HIGH: "High Effort",
   EFFORT_MEDIUM: "Medium Effort",
   EFFORT_LOW: "Low Effort",
-  EFFORT_NONE: "No System",
+  EFFORT_NONE: "None",
   INTENT_EARLY: "Early Access",
   INTENT_NOTIFY: "Notify Me",
   INTENT_BROWSE: "Just Browsing",
