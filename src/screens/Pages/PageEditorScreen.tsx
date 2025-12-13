@@ -563,12 +563,12 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               setActiveSegment("signup");
             }}
-            className={`flex-1 py-2.5 rounded-lg ${activeSegment === "signup" ? "bg-white shadow-sm" : ""}`}
+            className="flex-1 py-2.5 rounded-lg"
+            style={activeSegment === "signup" ? { backgroundColor: "#FFFFFF", shadowColor: "#000", shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.05, shadowRadius: 2 } : {}}
           >
             <Text
-              className={`text-sm font-medium text-center ${
-                activeSegment === "signup" ? "text-neutral-900" : "text-neutral-500"
-              }`}
+              className="text-sm font-medium text-center"
+              style={{ color: activeSegment === "signup" ? "#171717" : "#737373" }}
             >
               Page 1: Signup
             </Text>
@@ -578,12 +578,12 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               setActiveSegment("demandCheck");
             }}
-            className={`flex-1 py-2.5 rounded-lg ${activeSegment === "demandCheck" ? "bg-white shadow-sm" : ""}`}
+            className="flex-1 py-2.5 rounded-lg"
+            style={activeSegment === "demandCheck" ? { backgroundColor: "#FFFFFF", shadowColor: "#000", shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.05, shadowRadius: 2 } : {}}
           >
             <Text
-              className={`text-sm font-medium text-center ${
-                activeSegment === "demandCheck" ? "text-neutral-900" : "text-neutral-500"
-              }`}
+              className="text-sm font-medium text-center"
+              style={{ color: activeSegment === "demandCheck" ? "#171717" : "#737373" }}
             >
               Page 2: Demand Check
             </Text>

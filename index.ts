@@ -3,7 +3,24 @@ console.log("[index] Project ID is: ", process.env.EXPO_PUBLIC_VIBECODE_PROJECT_
 import "./global.css";
 import "react-native-get-random-values";
 import { LogBox } from "react-native";
-LogBox.ignoreLogs(["Expo AV has been deprecated", "Disconnected from Metro"]);
+LogBox.ignoreLogs([
+  "Expo AV has been deprecated",
+  "Disconnected from Metro",
+  "Couldn't find a navigation context", // NativeWind CSS interop debug warning
+]);
+
+// Suppress NativeWind navigation context error in console
+const originalConsoleLog = console.log;
+console.log = (...args: unknown[]) => {
+  const message = args[0];
+  if (typeof message === "object" && message instanceof Error && message.message.includes("navigation context")) {
+    return;
+  }
+  if (typeof message === "string" && message.includes("navigation context")) {
+    return;
+  }
+  originalConsoleLog.apply(console, args);
+};
 
 import { registerRootComponent } from "expo";
 
