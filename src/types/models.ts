@@ -1,5 +1,11 @@
 // Waitlist Builder - Data Models
 
+// Import Demand Check types for use in this file
+import { DemandCheckConfig } from "./demandCheck";
+
+// Re-export Demand Check types for backward compatibility
+export * from "./demandCheck";
+
 // ============================================
 // VALOJI Demand Validation Types (moved to top for dependencies)
 // ============================================
@@ -19,6 +25,7 @@ export type IntentLevel = "browse" | "notify" | "early_access";
 
 /**
  * AudienceOption - Customizable audience type option for Demand Check Q1
+ * @deprecated Use DemandQuestion from demandCheck.ts instead
  */
 export interface AudienceOption {
   id: string;
@@ -28,6 +35,7 @@ export interface AudienceOption {
 
 /**
  * Default audience options for new pages
+ * @deprecated Use createDefaultDemandQuestions from demandCheckDefaults.ts instead
  */
 export const DEFAULT_AUDIENCE_OPTIONS: AudienceOption[] = [
   { id: "1", label: "Founder / Entrepreneur", value: "founder" },
@@ -66,7 +74,8 @@ export interface Page {
   collectName?: boolean;
   collectPhone?: boolean;
   // Demand Check configuration
-  audienceOptions?: AudienceOption[]; // Customizable Q1 options (max 6)
+  audienceOptions?: AudienceOption[]; // Customizable Q1 options (max 6) - DEPRECATED
+  demandCheckConfig?: DemandCheckConfig; // New full Demand Check configuration
 }
 
 export interface Subscriber {

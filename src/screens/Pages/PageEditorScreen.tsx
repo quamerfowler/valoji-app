@@ -22,14 +22,15 @@ import * as ImagePicker from "expo-image-picker";
 import * as FileSystem from "expo-file-system";
 import Slider from "@react-native-community/slider";
 import Svg, { Defs, LinearGradient, Stop, Circle } from "react-native-svg";
-import { MainStackParamList, PageFormData, AudienceOption, DEFAULT_AUDIENCE_OPTIONS } from "../../types/models";
+import { MainStackParamList, PageFormData, AudienceOption, DEFAULT_AUDIENCE_OPTIONS, DemandCheckConfig } from "../../types/models";
 import useAuthStore from "../../state/authStore";
 import usePagesStore from "../../state/pagesStore";
 import TextInputField from "../../components/TextInputField";
 import PrimaryButton from "../../components/PrimaryButton";
 import ColorWheelPicker from "../../components/ColorWheelPicker";
 import WaitlistPageTemplate from "../../components/WaitlistPageTemplate";
-import DemandCheckEditor from "../../components/DemandCheckEditor";
+import DemandCheckEditorV2 from "../../components/DemandCheckEditorV2";
+import { createDefaultDemandCheckConfig } from "../../utils/demandCheckDefaults";
 
 type PageEditorScreenProps = {
   navigation: NativeStackNavigationProp<MainStackParamList, "PageEditor">;
@@ -160,8 +161,10 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
   type EditorSegment = "signup" | "demandCheck";
   const [activeSegment, setActiveSegment] = useState<EditorSegment>("signup");
 
-  // Demand Check configuration
+  // Demand Check configuration (legacy for backward compatibility)
   const [audienceOptions, setAudienceOptions] = useState<AudienceOption[]>([...DEFAULT_AUDIENCE_OPTIONS]);
+  // New Demand Check configuration
+  const [demandCheckConfig, setDemandCheckConfig] = useState<DemandCheckConfig | undefined>(undefined);
 
   const [errors, setErrors] = useState<Partial<PageFormData>>({});
   const [autoSlug, setAutoSlug] = useState(true);
@@ -396,8 +399,10 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
       setShowBottomImage(existingPage.showBottomImage !== undefined ? existingPage.showBottomImage : false);
       setCollectName(existingPage.collectName || false);
       setCollectPhone(existingPage.collectPhone || false);
-      // Load demand check configuration
+      // Load demand check configuration (legacy)
       setAudienceOptions(existingPage.audienceOptions?.length ? existingPage.audienceOptions : [...DEFAULT_AUDIENCE_OPTIONS]);
+      // Load new demand check config
+      setDemandCheckConfig(existingPage.demandCheckConfig || createDefaultDemandCheckConfig());
     }
   }, [existingPage]);
 
@@ -461,6 +466,7 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
       collectName,
       collectPhone,
       audienceOptions,
+      demandCheckConfig: demandCheckConfig || createDefaultDemandCheckConfig(),
     };
 
     let success: boolean;
@@ -492,6 +498,7 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
       collectName,
       collectPhone,
       audienceOptions,
+      demandCheckConfig: demandCheckConfig || createDefaultDemandCheckConfig(),
     };
 
     let success: boolean;
@@ -604,9 +611,9 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
           {/* Page 2: Demand Check Editor */}
           {activeSegment === "demandCheck" && (
             <View>
-              <DemandCheckEditor
-                audienceOptions={audienceOptions}
-                onAudienceOptionsChange={setAudienceOptions}
+              <DemandCheckEditorV2
+                demandCheckConfig={demandCheckConfig}
+                onConfigChange={setDemandCheckConfig}
               />
 
               {/* Save Button for Demand Check */}

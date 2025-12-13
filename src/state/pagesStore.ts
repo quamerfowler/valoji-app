@@ -2,7 +2,8 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { Page, PageFormData } from "../types/models";
+import { Page, PageFormData, DemandCheckConfig } from "../types/models";
+import { createDefaultDemandCheckConfig } from "../utils/demandCheckDefaults";
 import { v4 as uuidv4 } from "uuid";
 
 // Base URL for all waitlist links
@@ -73,7 +74,7 @@ const buildPublishedUrl = (slug: string, shortId: string): string => {
 
 /**
  * Migrate existing pages to ensure all published pages have shortId and publishedUrl,
- * and all pages have previewUrl set.
+ * all pages have previewUrl set, and demandCheckConfig is initialized.
  * This runs once when the store is rehydrated from AsyncStorage.
  */
 const migratePages = (pages: Page[]): Page[] => {
@@ -84,6 +85,12 @@ const migratePages = (pages: Page[]): Page[] => {
     // Ensure previewUrl is set for all pages
     if (!page.previewUrl) {
       updates.previewUrl = buildPreviewUrl(page.id);
+      needsUpdate = true;
+    }
+
+    // Migrate to new demandCheckConfig if not present
+    if (!page.demandCheckConfig) {
+      updates.demandCheckConfig = createDefaultDemandCheckConfig();
       needsUpdate = true;
     }
 
@@ -159,6 +166,7 @@ const usePagesStore = create<PagesStore>()(
           collectName: (data as any).collectName || false,
           collectPhone: (data as any).collectPhone || false,
           audienceOptions: (data as any).audienceOptions || undefined,
+          demandCheckConfig: (data as any).demandCheckConfig || createDefaultDemandCheckConfig(),
         };
 
         set(state => ({

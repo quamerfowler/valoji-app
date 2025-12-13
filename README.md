@@ -74,9 +74,11 @@ src/
 ├── api/                 # Backend API services
 │   └── email-provider.ts    # Email provider abstraction layer
 ├── types/
-│   └── models.ts        # TypeScript interfaces
+│   ├── models.ts        # TypeScript interfaces
+│   └── demandCheck.ts   # Demand Check types (SignalType, OptionMeaning, DemandQuestion)
 └── utils/
     ├── cn.ts            # Tailwind class merge utility
+    ├── demandCheckDefaults.ts # Default Demand Check question templates
     ├── editorHelpers.ts     # Rich text editor formatting utilities
     ├── markdownToHtml.ts    # Markdown to HTML email converter
     └── markdownToText.ts    # Markdown to plain text converter
@@ -92,7 +94,25 @@ src/
 - **URL fields**: shortId, previewUrl, publishedUrl
 - **Branding**: logoUrl, socialHandle, socialUrl, bottomImageUrl
 - **Toggles**: showLogo, showBottomImage, collectName, collectPhone
-- **Demand Check**: audienceOptions (customizable Q1 options, max 6)
+- **Demand Check**: audienceOptions (deprecated), demandCheckConfig (new full config)
+
+### DemandCheckConfig (NEW - Full Demand Check Configuration)
+- **version**: Schema version for migrations
+- **questions**: Array of 7 DemandQuestion objects
+
+### DemandQuestion (NEW - Editable Question with Locked Analytics)
+- **id**: Stable ID (q1-q7)
+- **signalType**: Locked analytics category (AUDIENCE, REALITY_CHECK, PAIN, URGENCY, ACTION, INTENT, TRUTH)
+- **systemLabel**: Display label for the signal type (e.g., "Reality Check")
+- **description**: Helper text shown in editor
+- **displayQuestion**: Editable question text (what respondents see)
+- **options**: Array of DemandOption objects
+
+### DemandOption (NEW - Editable Option with Locked Meaning)
+- **id**: Unique option ID
+- **displayText**: Editable label (what respondents see)
+- **meaning**: Locked analytics bucket (e.g., PAIN_HIGH, PAIN_MED, PAIN_LOW)
+- **order**: Visual order (reorderable without changing meaning)
 
 ### URL System
 - **Draft pages**: `https://valoji.com/preview/{internalId}`
@@ -167,17 +187,23 @@ All percentages calculated from **total signups** (not completions):
      - Form field toggles (name, phone)
      - Live preview
    - **Page 2: Demand Check** - Demand validation configuration (controlled)
-     - Editable Q1 audience options (max 6, drag to reorder)
-     - Locked Q2-Q6 core demand signal questions (read-only)
-     - Locked Q7 willingness to pay question
-     - Validation scoring rules transparency
+     - 7 customizable questions (Q1-Q7) with editable display text
+     - Each question has locked signalType for analytics integrity
+     - Each option has editable displayText but locked meaning bucket
+     - Drag-to-reorder options (visual order only, analytics unaffected)
+     - Per-question "Reset to defaults" action
+     - Global "Reset All to Defaults" action
+     - Validation scoring rules transparency card
    - Testing section with "Preview" and "Test Flow" buttons
 5. **PageFullPreviewScreen** - Full-page preview of landing page with current form values (unsaved changes included)
 6. **SubscribersMessagingScreen** - View subscribers, analytics summary, and send messages with rich text editor
 7. **EmailPreviewScreen** - Preview HTML email before sending (WebView)
 8. **WaitlistAnalyticsScreen** - Detailed analytics with bar chart visualization and VALOJI demand funnel
 9. **TestFlowScreen** - Test mode landing page for simulating full signup flow (test data excluded from analytics)
-10. **DemandCheckScreen** - Part 2 demand validation questions with progress bar (uses page-specific audience options)
+10. **DemandCheckScreen** - Part 2 demand validation questions with progress bar
+    - Uses page-specific demandCheckConfig for customized questions
+    - Stores responses with meaning buckets for analytics integrity
+    - Converts meaning buckets to legacy format for backward-compatible analytics
 11. **ValidationConfirmationScreen** - Final confirmation after completing demand check
 
 ## Current Implementation

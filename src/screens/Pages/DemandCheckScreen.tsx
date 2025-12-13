@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useMemo } from "react";
 import { View, Text, ScrollView, Pressable } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -9,8 +9,12 @@ import {
   AudienceType,
   PainLevel,
   IntentLevel,
-  DEFAULT_AUDIENCE_OPTIONS,
+  DemandQuestion,
+  DemandOption,
+  OptionMeaning,
+  MEANING_TO_LEGACY_MAP,
 } from "../../types/models";
+import { createDefaultDemandQuestions } from "../../utils/demandCheckDefaults";
 import useValidationStore from "../../state/validationStore";
 import usePagesStore from "../../state/pagesStore";
 
@@ -19,16 +23,17 @@ type DemandCheckScreenProps = {
   route: RouteProp<MainStackParamList, "DemandCheck">;
 };
 
-type QuestionStep = 1 | 2 | 3 | 4 | 5 | 6;
+type QuestionStep = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
 // Progress percentages for front-loaded feel
 const PROGRESS_MAP: Record<QuestionStep, number> = {
   1: 50, // Start at 50%
-  2: 65,
-  3: 75,
-  4: 82,
-  5: 90,
-  6: 95, // Before pay question
+  2: 60,
+  3: 70,
+  4: 78,
+  5: 85,
+  6: 92,
+  7: 98, // Before final submit
 };
 
 interface OptionButtonProps {
@@ -59,6 +64,14 @@ const OptionButton = ({ label, selected, onPress }: OptionButtonProps) => (
   </Pressable>
 );
 
+// Response tracking type
+interface QuestionResponse {
+  questionId: string;
+  optionId: string;
+  meaning: OptionMeaning;
+  displayText: string;
+}
+
 export default function DemandCheckScreen({
   navigation,
   route,
@@ -66,12 +79,17 @@ export default function DemandCheckScreen({
   const insets = useSafeAreaInsets();
   const { pageId, subscriberId, isTest } = route.params;
 
-  // Get page-specific audience options
+  // Get page-specific demand check config
   const getPageById = usePagesStore((s) => s.getPageById);
   const page = getPageById(pageId);
-  const audienceOptions = page?.audienceOptions?.length
-    ? page.audienceOptions
-    : DEFAULT_AUDIENCE_OPTIONS;
+
+  // Get questions from config or use defaults
+  const questions = useMemo(() => {
+    if (page?.demandCheckConfig?.questions?.length) {
+      return page.demandCheckConfig.questions;
+    }
+    return createDefaultDemandQuestions();
+  }, [page]);
 
   // Validation store
   const addValidationResponse = useValidationStore(
@@ -84,21 +102,11 @@ export default function DemandCheckScreen({
   // Track if we already incremented started
   const [hasStarted, setHasStarted] = useState(false);
 
-  // Current question step
+  // Current question step (1-7)
   const [step, setStep] = useState<QuestionStep>(1);
 
-  // Answers
-  const [audienceType, setAudienceType] = useState<AudienceType | null>(null);
-  const [hasActiveProblem, setHasActiveProblem] = useState<boolean | null>(
-    null
-  );
-  const [painLevel, setPainLevel] = useState<PainLevel | null>(null);
-  const [isActivelyLooking, setIsActivelyLooking] = useState<boolean | null>(
-    null
-  );
-  const [hasTriedBefore, setHasTriedBefore] = useState<boolean | null>(null);
-  const [intentLevel, setIntentLevel] = useState<IntentLevel | null>(null);
-  const [willingToPay, setWillingToPay] = useState<boolean | null>(null);
+  // Store responses by question ID with meaning bucket
+  const [responses, setResponses] = useState<Record<string, QuestionResponse>>({});
 
   // Start tracking when user begins
   const handleStart = useCallback(() => {
@@ -108,31 +116,121 @@ export default function DemandCheckScreen({
     }
   }, [hasStarted, isTest, pageId, incrementDemandCheckStarted]);
 
+  // Handle option selection
+  const handleSelectOption = useCallback(
+    (question: DemandQuestion, option: DemandOption, autoAdvance: boolean = true) => {
+      setResponses((prev) => ({
+        ...prev,
+        [question.id]: {
+          questionId: question.id,
+          optionId: option.id,
+          meaning: option.meaning,
+          displayText: option.displayText,
+        },
+      }));
+
+      // Start tracking on first interaction
+      if (!hasStarted) {
+        handleStart();
+      }
+
+      // Auto-advance to next question
+      if (autoAdvance && step < 7) {
+        setTimeout(() => {
+          setStep((s) => (s + 1) as QuestionStep);
+        }, 200);
+      }
+    },
+    [hasStarted, handleStart, step]
+  );
+
+  // Convert meaning buckets to legacy format for analytics
+  const convertToLegacyFormat = useCallback(() => {
+    // Default values
+    let audienceType: AudienceType = "other";
+    let hasActiveProblem = false;
+    let painLevel: PainLevel = "low";
+    let isActivelyLooking = false;
+    let hasTriedBefore = false;
+    let intentLevel: IntentLevel = "browse";
+    let willingToPay = false;
+
+    // Map responses using meaning buckets
+    Object.values(responses).forEach((response) => {
+      const meaning = response.meaning;
+
+      // Audience (Q1) - special case
+      if (meaning === "AUDIENCE_OPTION") {
+        // For audience, we map display text to legacy enum as best as possible
+        const text = response.displayText.toLowerCase();
+        if (text.includes("founder") || text.includes("entrepreneur")) {
+          audienceType = "founder";
+        } else if (text.includes("creator") || text.includes("content")) {
+          audienceType = "creator";
+        } else if (text.includes("professional") || text.includes("employee")) {
+          audienceType = "professional";
+        } else if (text.includes("freelancer") || text.includes("consultant")) {
+          audienceType = "freelancer";
+        } else if (text.includes("student")) {
+          audienceType = "student";
+        } else if (text.includes("parent")) {
+          audienceType = "parent";
+        } else {
+          audienceType = "other";
+        }
+        return;
+      }
+
+      // Use the meaning to legacy mapping
+      const mapping = MEANING_TO_LEGACY_MAP[meaning];
+      if (mapping) {
+        switch (mapping.field) {
+          case "hasActiveProblem":
+            hasActiveProblem = mapping.value as boolean;
+            break;
+          case "painLevel":
+            painLevel = mapping.value as PainLevel;
+            break;
+          case "isActivelyLooking":
+            isActivelyLooking = mapping.value as boolean;
+            break;
+          case "hasTriedBefore":
+            hasTriedBefore = mapping.value as boolean;
+            break;
+          case "intentLevel":
+            intentLevel = mapping.value as IntentLevel;
+            break;
+          case "willingToPay":
+            willingToPay = mapping.value as boolean;
+            break;
+        }
+      }
+    });
+
+    return {
+      audienceType,
+      hasActiveProblem,
+      painLevel,
+      isActivelyLooking,
+      hasTriedBefore,
+      intentLevel,
+      willingToPay,
+    };
+  }, [responses]);
+
   // Handle final submission
   const handleSubmit = useCallback(() => {
-    if (
-      audienceType === null ||
-      hasActiveProblem === null ||
-      painLevel === null ||
-      isActivelyLooking === null ||
-      hasTriedBefore === null ||
-      intentLevel === null ||
-      willingToPay === null
-    ) {
+    // Check all questions are answered
+    if (Object.keys(responses).length < 7) {
       return;
     }
 
+    // Convert to legacy format for analytics
+    const legacyData = convertToLegacyFormat();
+
     // Only save if not test
     if (!isTest) {
-      addValidationResponse(pageId, subscriberId, {
-        audienceType,
-        hasActiveProblem,
-        painLevel,
-        isActivelyLooking,
-        hasTriedBefore,
-        intentLevel,
-        willingToPay,
-      });
+      addValidationResponse(pageId, subscriberId, legacyData);
     }
 
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -140,13 +238,8 @@ export default function DemandCheckScreen({
     // Navigate to confirmation
     navigation.replace("ValidationConfirmation", { isTest });
   }, [
-    audienceType,
-    hasActiveProblem,
-    painLevel,
-    isActivelyLooking,
-    hasTriedBefore,
-    intentLevel,
-    willingToPay,
+    responses,
+    convertToLegacyFormat,
     isTest,
     pageId,
     subscriberId,
@@ -154,204 +247,101 @@ export default function DemandCheckScreen({
     navigation,
   ]);
 
-  // Advance to next question
-  const nextStep = useCallback(() => {
-    if (step < 6) {
-      setStep((s) => (s + 1) as QuestionStep);
-    }
-  }, [step]);
+  // Get current question
+  const currentQuestion = questions[step - 1];
+  const sortedOptions = currentQuestion
+    ? [...currentQuestion.options].sort((a, b) => a.order - b.order)
+    : [];
+  const currentResponse = currentQuestion ? responses[currentQuestion.id] : null;
 
   // Calculate current progress
   const progress = PROGRESS_MAP[step];
 
+  // Check if we're on the last question (Truth/Pay)
+  const isLastQuestion = step === 7;
+  const canSubmit = Object.keys(responses).length === 7;
+
   // Render current question
   const renderQuestion = () => {
-    switch (step) {
-      case 1:
-        return (
-          <View>
-            <Text className="text-lg font-semibold text-neutral-900 mb-4">
-              Which best describes you?
-            </Text>
-            {audienceOptions.map((option) => (
-              <OptionButton
-                key={option.id}
-                label={option.label}
-                selected={audienceType === option.value}
-                onPress={() => {
-                  setAudienceType(option.value);
-                  handleStart();
-                  setTimeout(nextStep, 200);
-                }}
-              />
-            ))}
-          </View>
-        );
+    if (!currentQuestion) return null;
 
-      case 2:
-        return (
-          <View>
-            <Text className="text-lg font-semibold text-neutral-900 mb-4">
-              Are you dealing with this problem right now?
-            </Text>
-            <OptionButton
-              label="Yes, actively dealing with it"
-              selected={hasActiveProblem === true}
-              onPress={() => {
-                setHasActiveProblem(true);
-                setTimeout(nextStep, 200);
-              }}
-            />
-            <OptionButton
-              label="No, not currently"
-              selected={hasActiveProblem === false}
-              onPress={() => {
-                setHasActiveProblem(false);
-                setTimeout(nextStep, 200);
-              }}
-            />
-          </View>
-        );
+    // For questions 6 (Intent) and 7 (Truth), show them together on step 6
+    if (step === 6) {
+      const intentQuestion = questions[5]; // Q6 - Intent
+      const truthQuestion = questions[6]; // Q7 - Truth
+      const intentOptions = [...intentQuestion.options].sort((a, b) => a.order - b.order);
+      const truthOptions = [...truthQuestion.options].sort((a, b) => a.order - b.order);
+      const intentResponse = responses[intentQuestion.id];
+      const truthResponse = responses[truthQuestion.id];
 
-      case 3:
-        return (
-          <View>
-            <Text className="text-lg font-semibold text-neutral-900 mb-4">
-              How frustrating is this problem for you?
-            </Text>
+      return (
+        <View>
+          <Text className="text-lg font-semibold text-neutral-900 mb-2">
+            {intentQuestion.displayQuestion}
+          </Text>
+          <Text className="text-sm text-neutral-500 mb-4">
+            Select your level of interest
+          </Text>
+          {intentOptions.map((option) => (
             <OptionButton
-              label="Very frustrating / Urgent"
-              selected={painLevel === "high"}
-              onPress={() => {
-                setPainLevel("high");
-                setTimeout(nextStep, 200);
-              }}
+              key={option.id}
+              label={option.displayText}
+              selected={intentResponse?.optionId === option.id}
+              onPress={() => handleSelectOption(intentQuestion, option, false)}
             />
-            <OptionButton
-              label="Somewhat frustrating"
-              selected={painLevel === "medium"}
-              onPress={() => {
-                setPainLevel("medium");
-                setTimeout(nextStep, 200);
-              }}
-            />
-            <OptionButton
-              label="Mild annoyance"
-              selected={painLevel === "low"}
-              onPress={() => {
-                setPainLevel("low");
-                setTimeout(nextStep, 200);
-              }}
-            />
-          </View>
-        );
+          ))}
 
-      case 4:
-        return (
-          <View>
-            <Text className="text-lg font-semibold text-neutral-900 mb-4">
-              Are you actively looking for a solution?
-            </Text>
-            <OptionButton
-              label="Yes, actively searching"
-              selected={isActivelyLooking === true}
-              onPress={() => {
-                setIsActivelyLooking(true);
-                setTimeout(nextStep, 200);
-              }}
-            />
-            <OptionButton
-              label="No, just curious"
-              selected={isActivelyLooking === false}
-              onPress={() => {
-                setIsActivelyLooking(false);
-                setTimeout(nextStep, 200);
-              }}
-            />
-          </View>
-        );
-
-      case 5:
-        return (
-          <View>
-            <Text className="text-lg font-semibold text-neutral-900 mb-4">
-              Have you tried to solve this before?
-            </Text>
-            <OptionButton
-              label="Yes, I have tried other solutions"
-              selected={hasTriedBefore === true}
-              onPress={() => {
-                setHasTriedBefore(true);
-                setTimeout(nextStep, 200);
-              }}
-            />
-            <OptionButton
-              label="No, this would be my first attempt"
-              selected={hasTriedBefore === false}
-              onPress={() => {
-                setHasTriedBefore(false);
-                setTimeout(nextStep, 200);
-              }}
-            />
-          </View>
-        );
-
-      case 6:
-        return (
-          <View>
-            <Text className="text-lg font-semibold text-neutral-900 mb-2">
-              What would you want next?
-            </Text>
-            <Text className="text-sm text-neutral-500 mb-4">
-              Select your level of interest
-            </Text>
-            <OptionButton
-              label="Early access - I want to use this first"
-              selected={intentLevel === "early_access"}
-              onPress={() => setIntentLevel("early_access")}
-            />
-            <OptionButton
-              label="Notify me when it launches"
-              selected={intentLevel === "notify"}
-              onPress={() => setIntentLevel("notify")}
-            />
-            <OptionButton
-              label="Just browsing"
-              selected={intentLevel === "browse"}
-              onPress={() => setIntentLevel("browse")}
-            />
-
-            {intentLevel !== null && (
-              <View className="mt-6">
-                <Text className="text-lg font-semibold text-neutral-900 mb-4">
-                  If this solved your problem, would you pay for it?
-                </Text>
+          {intentResponse && (
+            <View className="mt-6">
+              <Text className="text-lg font-semibold text-neutral-900 mb-4">
+                {truthQuestion.displayQuestion}
+              </Text>
+              {truthOptions.map((option) => (
                 <OptionButton
-                  label="Yes, I would pay"
-                  selected={willingToPay === true}
-                  onPress={() => setWillingToPay(true)}
+                  key={option.id}
+                  label={option.displayText}
+                  selected={truthResponse?.optionId === option.id}
+                  onPress={() => handleSelectOption(truthQuestion, option, false)}
                 />
-                <OptionButton
-                  label="No, only if free"
-                  selected={willingToPay === false}
-                  onPress={() => setWillingToPay(false)}
-                />
-              </View>
-            )}
+              ))}
+            </View>
+          )}
 
-            {intentLevel !== null && willingToPay !== null && (
-              <Pressable
-                onPress={handleSubmit}
-                className="bg-indigo-600 py-4 rounded-xl mt-6 active:bg-indigo-700"
-              >
-                <Text className="text-white font-semibold text-base text-center">
-                  Submit
-                </Text>
-              </Pressable>
-            )}
-          </View>
-        );
+          {intentResponse && truthResponse && (
+            <Pressable
+              onPress={handleSubmit}
+              className="bg-indigo-600 py-4 rounded-xl mt-6 active:bg-indigo-700"
+            >
+              <Text className="text-white font-semibold text-base text-center">
+                Submit
+              </Text>
+            </Pressable>
+          )}
+        </View>
+      );
     }
+
+    // Skip step 7 as it's combined with 6
+    if (step === 7) {
+      return null;
+    }
+
+    // Regular question rendering
+    return (
+      <View>
+        <Text className="text-lg font-semibold text-neutral-900 mb-4">
+          {currentQuestion.displayQuestion}
+        </Text>
+        {sortedOptions.map((option) => (
+          <OptionButton
+            key={option.id}
+            label={option.displayText}
+            selected={currentResponse?.optionId === option.id}
+            onPress={() => handleSelectOption(currentQuestion, option)}
+          />
+        ))}
+      </View>
+    );
   };
 
   return (
