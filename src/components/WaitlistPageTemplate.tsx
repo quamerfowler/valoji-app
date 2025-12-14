@@ -70,6 +70,7 @@ export default function WaitlistPageTemplate({
 
   // Video loading state
   const [videoError, setVideoError] = useState(false);
+  const [videoLoading, setVideoLoading] = useState(true);
 
   // Track promo image aspect ratio for proper sizing
   const [promoImageAspectRatio, setPromoImageAspectRatio] = useState<number | null>(null);
@@ -94,6 +95,14 @@ export default function WaitlistPageTemplate({
   const handleSocialPress = () => {
     if (socialLinkUrl && !isPreview) {
       Linking.openURL(socialLinkUrl).catch(() => {
+        // Silently fail if URL cannot be opened
+      });
+    }
+  };
+
+  const handleOpenYouTube = () => {
+    if (explainerVideoId) {
+      Linking.openURL(`https://www.youtube.com/watch?v=${explainerVideoId}`).catch(() => {
         // Silently fail if URL cannot be opened
       });
     }
@@ -181,7 +190,7 @@ export default function WaitlistPageTemplate({
       )}
 
       {/* Explainer Video */}
-      {showExplainerVideo && explainerVideoId && !videoError && (
+      {showExplainerVideo && explainerVideoId && (
         <View
           style={{
             maxWidth: 560,
@@ -238,28 +247,140 @@ export default function WaitlistPageTemplate({
                 </View>
               </View>
             </View>
+          ) : videoError ? (
+            // Show fallback when video fails to load
+            <Pressable
+              onPress={handleOpenYouTube}
+              style={{ aspectRatio: 16 / 9, position: "relative" }}
+            >
+              <Image
+                source={{ uri: `https://img.youtube.com/vi/${explainerVideoId}/hqdefault.jpg` }}
+                style={{ width: "100%", height: "100%", opacity: 0.7 }}
+                resizeMode="cover"
+              />
+              <View
+                style={{
+                  position: "absolute",
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  backgroundColor: "rgba(0,0,0,0.5)",
+                }}
+              >
+                <View
+                  style={{
+                    width: isEmbedded ? 40 : 56,
+                    height: isEmbedded ? 40 : 56,
+                    borderRadius: isEmbedded ? 20 : 28,
+                    backgroundColor: "rgba(255,0,0,0.9)",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    marginBottom: 8,
+                  }}
+                >
+                  <View
+                    style={{
+                      width: 0,
+                      height: 0,
+                      borderLeftWidth: isEmbedded ? 12 : 16,
+                      borderTopWidth: isEmbedded ? 7 : 10,
+                      borderBottomWidth: isEmbedded ? 7 : 10,
+                      borderLeftColor: "#FFFFFF",
+                      borderTopColor: "transparent",
+                      borderBottomColor: "transparent",
+                      marginLeft: isEmbedded ? 3 : 4,
+                    }}
+                  />
+                </View>
+                <Text
+                  style={{
+                    color: "#FFFFFF",
+                    fontSize: isEmbedded ? 12 : 14,
+                    fontWeight: "600",
+                    textDecorationLine: "underline",
+                  }}
+                >
+                  Watch video on YouTube
+                </Text>
+              </View>
+            </Pressable>
           ) : (
-            // Show actual video player in live mode using HTML iframe for better compatibility
-            <View style={{ aspectRatio: 16 / 9 }}>
+            // Show actual video player in live mode using YouTube IFrame API with error detection
+            <View style={{ aspectRatio: 16 / 9, position: "relative" }}>
+              {videoLoading && (
+                <View
+                  style={{
+                    position: "absolute",
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    zIndex: 10,
+                  }}
+                >
+                  <ActivityIndicator color="#FFFFFF" size="large" />
+                </View>
+              )}
               <WebView
                 source={{
                   html: `
                     <!DOCTYPE html>
                     <html>
                       <head>
-                        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+                        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
                         <style>
                           * { margin: 0; padding: 0; box-sizing: border-box; }
-                          html, body { width: 100%; height: 100%; background: #000; }
-                          iframe { width: 100%; height: 100%; border: none; }
+                          html, body { width: 100%; height: 100%; background: #000; overflow: hidden; }
+                          #player { width: 100%; height: 100%; }
                         </style>
                       </head>
                       <body>
-                        <iframe
-                          src="https://www.youtube.com/embed/${explainerVideoId}?playsinline=1&rel=0&modestbranding=1&enablejsapi=1"
-                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                          allowfullscreen
-                        ></iframe>
+                        <div id="player"></div>
+                        <script>
+                          var tag = document.createElement('script');
+                          tag.src = "https://www.youtube.com/iframe_api";
+                          var firstScriptTag = document.getElementsByTagName('script')[0];
+                          firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
+
+                          var player;
+                          var loadTimeout;
+
+                          function onYouTubeIframeAPIReady() {
+                            loadTimeout = setTimeout(function() {
+                              window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'timeout' }));
+                            }, 10000);
+
+                            player = new YT.Player('player', {
+                              videoId: '${explainerVideoId}',
+                              playerVars: {
+                                playsinline: 1,
+                                rel: 0,
+                                modestbranding: 1,
+                                showinfo: 0,
+                                fs: 1
+                              },
+                              events: {
+                                'onReady': onPlayerReady,
+                                'onError': onPlayerError
+                              }
+                            });
+                          }
+
+                          function onPlayerReady(event) {
+                            clearTimeout(loadTimeout);
+                            window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'ready' }));
+                          }
+
+                          function onPlayerError(event) {
+                            clearTimeout(loadTimeout);
+                            window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'error', code: event.data }));
+                          }
+                        </script>
                       </body>
                     </html>
                   `,
@@ -270,8 +391,29 @@ export default function WaitlistPageTemplate({
                 javaScriptEnabled={true}
                 domStorageEnabled={true}
                 allowsFullscreenVideo={true}
-                onError={() => setVideoError(true)}
-                onHttpError={() => setVideoError(true)}
+                onMessage={(event) => {
+                  try {
+                    const data = JSON.parse(event.nativeEvent.data);
+                    if (data.type === "ready") {
+                      setVideoLoading(false);
+                    } else if (data.type === "error" || data.type === "timeout") {
+                      setVideoLoading(false);
+                      setVideoError(true);
+                    }
+                  } catch {
+                    // Ignore parse errors
+                  }
+                }}
+                onError={() => {
+                  setVideoLoading(false);
+                  setVideoError(true);
+                }}
+                onHttpError={() => {
+                  setVideoLoading(false);
+                  setVideoError(true);
+                }}
+                originWhitelist={["*"]}
+                mixedContentMode="always"
               />
             </View>
           )}
