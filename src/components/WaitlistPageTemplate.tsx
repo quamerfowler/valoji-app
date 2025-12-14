@@ -70,7 +70,8 @@ export default function WaitlistPageTemplate({
 
   // Video loading state
   const [videoError, setVideoError] = useState(false);
-  const [videoLoading, setVideoLoading] = useState(true);
+  const [videoLoading, setVideoLoading] = useState(false);
+  const [videoPlaying, setVideoPlaying] = useState(false);
 
   // Track promo image aspect ratio for proper sizing
   const [promoImageAspectRatio, setPromoImageAspectRatio] = useState<number | null>(null);
@@ -106,6 +107,11 @@ export default function WaitlistPageTemplate({
         // Silently fail if URL cannot be opened
       });
     }
+  };
+
+  const handlePlayVideo = () => {
+    setVideoLoading(true);
+    setVideoPlaying(true);
   };
 
   const handleFormSubmit = async () => {
@@ -247,15 +253,15 @@ export default function WaitlistPageTemplate({
                 </View>
               </View>
             </View>
-          ) : videoError ? (
-            // Show fallback when video fails to load
+          ) : !videoPlaying ? (
+            // Show thumbnail with play button - tap to start video
             <Pressable
-              onPress={handleOpenYouTube}
+              onPress={handlePlayVideo}
               style={{ aspectRatio: 16 / 9, position: "relative" }}
             >
               <Image
                 source={{ uri: `https://img.youtube.com/vi/${explainerVideoId}/hqdefault.jpg` }}
-                style={{ width: "100%", height: "100%", opacity: 0.7 }}
+                style={{ width: "100%", height: "100%" }}
                 resizeMode="cover"
               />
               <View
@@ -267,48 +273,36 @@ export default function WaitlistPageTemplate({
                   bottom: 0,
                   alignItems: "center",
                   justifyContent: "center",
-                  backgroundColor: "rgba(0,0,0,0.5)",
                 }}
               >
                 <View
                   style={{
-                    width: isEmbedded ? 40 : 56,
-                    height: isEmbedded ? 40 : 56,
-                    borderRadius: isEmbedded ? 20 : 28,
-                    backgroundColor: "rgba(255,0,0,0.9)",
+                    width: isEmbedded ? 48 : 64,
+                    height: isEmbedded ? 48 : 64,
+                    borderRadius: isEmbedded ? 24 : 32,
+                    backgroundColor: "rgba(0,0,0,0.7)",
                     alignItems: "center",
                     justifyContent: "center",
-                    marginBottom: 8,
                   }}
                 >
                   <View
                     style={{
                       width: 0,
                       height: 0,
-                      borderLeftWidth: isEmbedded ? 12 : 16,
-                      borderTopWidth: isEmbedded ? 7 : 10,
-                      borderBottomWidth: isEmbedded ? 7 : 10,
+                      borderLeftWidth: isEmbedded ? 14 : 18,
+                      borderTopWidth: isEmbedded ? 9 : 11,
+                      borderBottomWidth: isEmbedded ? 9 : 11,
                       borderLeftColor: "#FFFFFF",
                       borderTopColor: "transparent",
                       borderBottomColor: "transparent",
-                      marginLeft: isEmbedded ? 3 : 4,
+                      marginLeft: isEmbedded ? 4 : 5,
                     }}
                   />
                 </View>
-                <Text
-                  style={{
-                    color: "#FFFFFF",
-                    fontSize: isEmbedded ? 12 : 14,
-                    fontWeight: "600",
-                    textDecorationLine: "underline",
-                  }}
-                >
-                  Watch video on YouTube
-                </Text>
               </View>
             </Pressable>
           ) : (
-            // Show actual video player in live mode using YouTube IFrame API with error detection
+            // Show actual video player - autoplays when loaded
             <View style={{ aspectRatio: 16 / 9, position: "relative" }}>
               {videoLoading && (
                 <View
@@ -321,8 +315,14 @@ export default function WaitlistPageTemplate({
                     alignItems: "center",
                     justifyContent: "center",
                     zIndex: 10,
+                    backgroundColor: "#000",
                   }}
                 >
+                  <Image
+                    source={{ uri: `https://img.youtube.com/vi/${explainerVideoId}/hqdefault.jpg` }}
+                    style={{ position: "absolute", width: "100%", height: "100%", opacity: 0.5 }}
+                    resizeMode="cover"
+                  />
                   <ActivityIndicator color="#FFFFFF" size="large" />
                 </View>
               )}
@@ -353,27 +353,37 @@ export default function WaitlistPageTemplate({
                           function onYouTubeIframeAPIReady() {
                             loadTimeout = setTimeout(function() {
                               window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'timeout' }));
-                            }, 10000);
+                            }, 15000);
 
                             player = new YT.Player('player', {
                               videoId: '${explainerVideoId}',
                               playerVars: {
+                                autoplay: 1,
                                 playsinline: 1,
                                 rel: 0,
                                 modestbranding: 1,
                                 showinfo: 0,
+                                controls: 1,
                                 fs: 1
                               },
                               events: {
                                 'onReady': onPlayerReady,
-                                'onError': onPlayerError
+                                'onError': onPlayerError,
+                                'onStateChange': onPlayerStateChange
                               }
                             });
                           }
 
                           function onPlayerReady(event) {
                             clearTimeout(loadTimeout);
+                            event.target.playVideo();
                             window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'ready' }));
+                          }
+
+                          function onPlayerStateChange(event) {
+                            if (event.data === YT.PlayerState.PLAYING) {
+                              window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'playing' }));
+                            }
                           }
 
                           function onPlayerError(event) {
@@ -394,11 +404,12 @@ export default function WaitlistPageTemplate({
                 onMessage={(event) => {
                   try {
                     const data = JSON.parse(event.nativeEvent.data);
-                    if (data.type === "ready") {
+                    if (data.type === "ready" || data.type === "playing") {
                       setVideoLoading(false);
                     } else if (data.type === "error" || data.type === "timeout") {
                       setVideoLoading(false);
                       setVideoError(true);
+                      setVideoPlaying(false);
                     }
                   } catch {
                     // Ignore parse errors
@@ -407,10 +418,12 @@ export default function WaitlistPageTemplate({
                 onError={() => {
                   setVideoLoading(false);
                   setVideoError(true);
+                  setVideoPlaying(false);
                 }}
                 onHttpError={() => {
                   setVideoLoading(false);
                   setVideoError(true);
+                  setVideoPlaying(false);
                 }}
                 originWhitelist={["*"]}
                 mixedContentMode="always"
