@@ -79,6 +79,7 @@ export interface Page {
   // Demand Check configuration
   audienceOptions?: AudienceOption[]; // Customizable Q1 options (max 6) - DEPRECATED
   demandCheckConfig?: DemandCheckConfig; // New full Demand Check configuration
+  enableDemandCheck?: boolean; // Whether to show Page 2 (Demand Check) after signup
 }
 
 export interface Subscriber {
@@ -311,6 +312,7 @@ export type MainStackParamList = {
     collectPhone: boolean;
     showExplainerVideo?: boolean;
     explainerVideoId?: string;
+    enableDemandCheck?: boolean;
   };
   DemandCheck: {
     pageId: string;

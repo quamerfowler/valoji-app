@@ -175,6 +175,7 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
   const [showBottomImage, setShowBottomImage] = useState(false);
   const [collectName, setCollectName] = useState(false);
   const [collectPhone, setCollectPhone] = useState(false);
+  const [enableDemandCheck, setEnableDemandCheck] = useState(true); // Page 2 enabled by default
 
   // Explainer video state
   const [showExplainerVideo, setShowExplainerVideo] = useState(false);
@@ -424,6 +425,7 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
       setShowBottomImage(existingPage.showBottomImage !== undefined ? existingPage.showBottomImage : false);
       setCollectName(existingPage.collectName || false);
       setCollectPhone(existingPage.collectPhone || false);
+      setEnableDemandCheck(existingPage.enableDemandCheck !== undefined ? existingPage.enableDemandCheck : true);
       // Load explainer video settings
       setShowExplainerVideo(existingPage.showExplainerVideo || false);
       if (existingPage.explainerVideoId) {
@@ -496,6 +498,7 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
       showBottomImage,
       collectName,
       collectPhone,
+      enableDemandCheck,
       showExplainerVideo,
       explainerVideoId: showExplainerVideo ? explainerVideoId : "",
       audienceOptions,
@@ -530,6 +533,7 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
       showBottomImage,
       collectName,
       collectPhone,
+      enableDemandCheck,
       showExplainerVideo,
       explainerVideoId: showExplainerVideo ? explainerVideoId : "",
       audienceOptions,
@@ -672,6 +676,7 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
                       collectPhone,
                       showExplainerVideo,
                       explainerVideoId,
+                      enableDemandCheck,
                     });
                   }}
                   className="flex-row items-center justify-center py-3 mb-6 bg-neutral-900 rounded-xl active:bg-neutral-800"
@@ -1157,6 +1162,20 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
               />
             </View>
 
+            {/* Enable Page 2 (Demand Check) Toggle */}
+            <View className="flex-row items-center justify-between mb-3 pt-3 border-t border-neutral-200">
+              <View className="flex-1 mr-3">
+                <Text className="text-sm font-medium text-neutral-700">Enable Page 2 (Demand Check)</Text>
+                <Text className="text-xs text-neutral-500 mt-0.5">Show follow-up questions after signup</Text>
+              </View>
+              <Switch
+                value={enableDemandCheck}
+                onValueChange={setEnableDemandCheck}
+                trackColor={{ false: "#D1D5DB", true: "#6366F1" }}
+                thumbColor="#FFFFFF"
+              />
+            </View>
+
             {/* Show Explainer Video Toggle */}
             <View className={`flex-row items-center justify-between ${showExplainerVideo ? "mb-3" : ""}`}>
               <View className="flex-1 mr-3">
@@ -1328,6 +1347,7 @@ export default function PageEditorScreen({ navigation, route }: PageEditorScreen
                     collectPhone,
                     showExplainerVideo,
                     explainerVideoId,
+                    enableDemandCheck,
                   });
                 }
               }}

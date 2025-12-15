@@ -42,6 +42,7 @@ export default function TestFlowScreen({
     collectPhone,
     showExplainerVideo,
     explainerVideoId,
+    enableDemandCheck = true, // Default to true for backward compatibility
   } = route.params;
 
   const addSubscriber = useSubscribersStore((s) => s.addSubscriber);
@@ -74,17 +75,24 @@ export default function TestFlowScreen({
       if (result.success && result.subscriberId) {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
 
-        // Navigate to demand check with test flag - same as real flow
-        navigation.replace("DemandCheck", {
-          pageId,
-          subscriberId: result.subscriberId,
-          isTest: true,
-        });
+        if (enableDemandCheck) {
+          // Navigate to demand check with test flag - same as real flow
+          navigation.replace("DemandCheck", {
+            pageId,
+            subscriberId: result.subscriberId,
+            isTest: true,
+          });
+        } else {
+          // Skip demand check, go directly to confirmation
+          navigation.replace("ValidationConfirmation", {
+            isTest: true,
+          });
+        }
       } else {
         setError("Please enter a valid email address");
       }
     },
-    [pageId, addSubscriber, navigation]
+    [pageId, addSubscriber, navigation, enableDemandCheck]
   );
 
   return (
