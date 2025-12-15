@@ -30,7 +30,7 @@ export default function SplashScreen({ onFinish }: SplashScreenProps) {
       easing: Easing.out(Easing.cubic),
     });
 
-    // After ~1.8 seconds, fade out and call onFinish
+    // After 2 seconds, fade out and call onFinish
     const timer = setTimeout(() => {
       opacity.value = withTiming(0, {
         duration: 300,
@@ -45,7 +45,7 @@ export default function SplashScreen({ onFinish }: SplashScreenProps) {
       setTimeout(() => {
         onFinish();
       }, 300);
-    }, 1500);
+    }, 2000);
 
     return () => clearTimeout(timer);
   }, []);
@@ -61,8 +61,8 @@ export default function SplashScreen({ onFinish }: SplashScreenProps) {
         <Image
           source={require("../../assets/image-1765760063.png")}
           style={{
-            width: width * 0.7,
-            height: height * 0.4,
+            width: width * 0.9,
+            height: height * 0.6,
           }}
           resizeMode="contain"
         />
