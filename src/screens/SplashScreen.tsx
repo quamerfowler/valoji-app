@@ -30,7 +30,7 @@ export default function SplashScreen({ onFinish }: SplashScreenProps) {
       easing: Easing.out(Easing.cubic),
     });
 
-    // After 2 seconds, fade out and call onFinish
+    // After 2.7 seconds, fade out and call onFinish
     const timer = setTimeout(() => {
       opacity.value = withTiming(0, {
         duration: 300,
@@ -45,7 +45,7 @@ export default function SplashScreen({ onFinish }: SplashScreenProps) {
       setTimeout(() => {
         onFinish();
       }, 300);
-    }, 2000);
+    }, 2700);
 
     return () => clearTimeout(timer);
   }, []);
