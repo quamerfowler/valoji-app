@@ -11,6 +11,9 @@ import usePagesStore from "../../state/pagesStore";
 import PageListItem from "../../components/PageListItem";
 import EmptyState from "../../components/EmptyState";
 import Toast from "../../components/Toast";
+import WaitlistLimitModal from "../../components/WaitlistLimitModal";
+
+const FREE_WAITLIST_LIMIT = 3;
 
 type PagesListScreenProps = {
   navigation: NativeStackNavigationProp<MainStackParamList, "PagesList">;
@@ -27,6 +30,9 @@ export default function PagesListScreen({ navigation }: PagesListScreenProps) {
 
   // Search state
   const [searchQuery, setSearchQuery] = useState("");
+
+  // Limit modal state
+  const [showLimitModal, setShowLimitModal] = useState(false);
 
   // Toast state
   const [toast, setToast] = useState<{
@@ -56,6 +62,20 @@ export default function PagesListScreen({ navigation }: PagesListScreenProps) {
   const hideToast = useCallback(() => {
     setToast(prev => ({ ...prev, visible: false }));
   }, []);
+
+  const handleNewWaitlist = useCallback(() => {
+    if (userPages.length >= FREE_WAITLIST_LIMIT) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      setShowLimitModal(true);
+    } else {
+      navigation.navigate("PageEditor", {});
+    }
+  }, [userPages.length, navigation]);
+
+  const handleUpgradePress = useCallback(() => {
+    setShowLimitModal(false);
+    navigation.navigate("Paywall");
+  }, [navigation]);
 
   const handleCopyLink = useCallback(async (page: Page) => {
     // Fallback if no IDs available
@@ -110,7 +130,7 @@ export default function PagesListScreen({ navigation }: PagesListScreenProps) {
           </View>
           <View className="flex-row items-center gap-2">
             <Pressable
-              onPress={() => navigation.navigate("PageEditor", {})}
+              onPress={handleNewWaitlist}
               className="flex-row items-center bg-indigo-600 px-4 py-2.5 rounded-xl active:bg-indigo-700"
             >
               <Ionicons name="add" size={18} color="#FFFFFF" />
@@ -202,6 +222,13 @@ export default function PagesListScreen({ navigation }: PagesListScreenProps) {
         visible={toast.visible}
         onHide={hideToast}
         type={toast.type}
+      />
+
+      {/* Waitlist limit modal */}
+      <WaitlistLimitModal
+        visible={showLimitModal}
+        onClose={() => setShowLimitModal(false)}
+        onUpgrade={handleUpgradePress}
       />
     </View>
   );

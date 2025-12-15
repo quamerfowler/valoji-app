@@ -13,6 +13,7 @@ import DemandCheckScreen from "../screens/Pages/DemandCheckScreen";
 import ValidationConfirmationScreen from "../screens/Pages/ValidationConfirmationScreen";
 import SubscriberProfileScreen from "../screens/Pages/SubscriberProfileScreen";
 import ProfileScreen from "../screens/Pages/ProfileScreen";
+import PaywallScreen from "../screens/Pages/PaywallScreen";
 
 const Stack = createNativeStackNavigator<MainStackParamList>();
 
@@ -88,6 +89,14 @@ export default function AppNavigator() {
         component={ProfileScreen}
         options={{
           animation: "slide_from_right",
+        }}
+      />
+      <Stack.Screen
+        name="Paywall"
+        component={PaywallScreen}
+        options={{
+          animation: "slide_from_bottom",
+          presentation: "modal",
         }}
       />
     </Stack.Navigator>

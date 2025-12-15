@@ -58,6 +58,7 @@ src/
 │   ├── SubscriberListItem.tsx
 │   ├── TextInputField.tsx
 │   ├── CampaignProgressCard.tsx  # Real-time campaign progress display
+│   ├── WaitlistLimitModal.tsx    # Upgrade modal when free limit reached
 │   └── WaitlistPageTemplate.tsx  # Shared Good Steward-style landing page template
 ├── navigation/          # Navigation configuration
 │   ├── AppNavigator.tsx
@@ -189,6 +190,8 @@ All percentages calculated from **total signups** (not completions):
 1. **LoginScreen** - Email/password authentication
 2. **SignupScreen** - Create new account
 3. **PagesListScreen** - View all your waitlist pages
+   - **Free tier limit**: Users can create up to 3 active waitlists
+   - Tapping "New" when at limit shows upgrade modal
 4. **PageEditorScreen** - Create/edit landing pages with segmented navigation
    - **Page 1: Signup** - Marketing configuration (flexible)
      - Product name, headline, subheadline
@@ -238,6 +241,11 @@ All percentages calculated from **total signups** (not completions):
     - Change password with current password verification
     - Log out action
     - Delete account with full data cleanup (Apple/Google compliant)
+14. **PaywallScreen** - Upgrade screen for unlimited waitlists
+    - Full-screen modal presentation
+    - "Unlimited waitlists" headline with subline
+    - Upgrade CTA button
+    - Restore purchase option
 
 ## Current Implementation
 

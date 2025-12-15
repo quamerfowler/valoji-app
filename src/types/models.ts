@@ -326,4 +326,5 @@ export type MainStackParamList = {
     pageId: string;
     subscriberId: string;
   };
+  Paywall: undefined;
 };
