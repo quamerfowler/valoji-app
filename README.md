@@ -58,7 +58,7 @@ src/
 │   ├── SubscriberListItem.tsx
 │   ├── TextInputField.tsx
 │   ├── CampaignProgressCard.tsx  # Real-time campaign progress display
-│   ├── WaitlistLimitModal.tsx    # Upgrade modal when free limit reached
+│   ├── WaitlistLimitModal.tsx    # Premium mid-screen upgrade modal (matches paywall style)
 │   └── WaitlistPageTemplate.tsx  # Shared Good Steward-style landing page template
 ├── navigation/          # Navigation configuration
 │   ├── AppNavigator.tsx
@@ -191,7 +191,12 @@ All percentages calculated from **total signups** (not completions):
 2. **SignupScreen** - Create new account
 3. **PagesListScreen** - View all your waitlist pages
    - **Free tier limit**: Users can create up to 3 active waitlists
-   - Tapping "New" when at limit shows upgrade modal
+   - Tapping "New" when at limit shows centered mid-screen upgrade modal:
+     - Dark theme matching paywall style
+     - Headline: "You are outgrowing the free plan"
+     - Subhead in emerald accent color
+     - "Unlock Unlimited Validation" primary CTA
+     - "Continue with free plan" secondary option
 4. **PageEditorScreen** - Create/edit landing pages with segmented navigation
    - **Page 1: Signup** - Marketing configuration (flexible)
      - Product name, headline, subheadline
