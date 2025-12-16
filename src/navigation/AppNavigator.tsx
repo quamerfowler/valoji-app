@@ -96,7 +96,7 @@ export default function AppNavigator() {
         component={PaywallScreen}
         options={{
           animation: "slide_from_bottom",
-          presentation: "modal",
+          presentation: "fullScreenModal",
         }}
       />
     </Stack.Navigator>

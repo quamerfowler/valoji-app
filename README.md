@@ -241,11 +241,18 @@ All percentages calculated from **total signups** (not completions):
     - Change password with current password verification
     - Log out action
     - Delete account with full data cleanup (Apple/Google compliant)
-14. **PaywallScreen** - Upgrade screen for unlimited waitlists
-    - Full-screen modal presentation
-    - "Unlimited waitlists" headline with subline
-    - Upgrade CTA button
-    - Restore purchase option
+14. **PaywallScreen** - Full-screen Pro subscription paywall
+    - Dark-themed, conversion-optimized design
+    - Billing toggle (Monthly/Annual) with animated indicator
+    - Plan card with dynamic pricing based on billing period
+    - Sticky "Continue" CTA button at bottom
+    - Scrollable value justification content:
+      - Problem framing section
+      - 9 feature sections with icons
+      - Final CTA reinforcement
+    - Footer with Terms, Privacy, and Restore purchases
+    - Annual plan highlighted as "Recommended" with "Best value" badge
+    - Pricing: $9.99/month or $5.67/month ($68/year)
 
 ## Current Implementation
 
