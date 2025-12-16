@@ -107,7 +107,7 @@ export default function WaitlistLimitModal({
               className="text-[22px] font-semibold text-white tracking-tight"
               style={{ letterSpacing: -0.3 }}
             >
-              You have reached your Free limit
+              {"You've hit the Free limit"}
             </Text>
 
             {/* Supporting text - calm, confident, neutral */}
