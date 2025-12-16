@@ -373,7 +373,7 @@ export default function PaywallScreen({ navigation }: PaywallScreenProps) {
 
   return (
     <View className="flex-1 bg-black">
-      {/* Background Image */}
+      {/* Background Image - Gradient visible at top, fading to black */}
       <ImageBackground
         source={require("../../../assets/paywall-gradient-bg.jpg")}
         style={{
@@ -381,14 +381,20 @@ export default function PaywallScreen({ navigation }: PaywallScreenProps) {
           top: 0,
           left: 0,
           right: 0,
-          height: SCREEN_HEIGHT * 0.7,
+          height: SCREEN_HEIGHT * 0.75,
         }}
         resizeMode="cover"
       >
-        {/* Static gradient overlay for initial darkening */}
+        {/* Soft gradient overlay - lets gradient show through at top, fades to black */}
         <LinearGradient
-          colors={["transparent", "rgba(0,0,0,0.3)", "rgba(0,0,0,0.8)", "#000"]}
-          locations={[0, 0.3, 0.6, 1]}
+          colors={[
+            "rgba(0,0,0,0.15)",
+            "rgba(0,0,0,0.25)",
+            "rgba(0,0,0,0.5)",
+            "rgba(0,0,0,0.85)",
+            "#000",
+          ]}
+          locations={[0, 0.25, 0.5, 0.75, 1]}
           style={{
             position: "absolute",
             top: 0,
