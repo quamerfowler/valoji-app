@@ -66,9 +66,9 @@ const FEATURE_SECTIONS: FeatureSection[] = [
   },
   {
     icon: "⚡",
-    title: "From idea → signal in minutes",
+    title: "From idea to signal in minutes",
     description:
-      "No setup. No tech skills. No design work.\n\nWrite the idea. Publish the page. Share one link.\n\nThat's the workflow.",
+      "No setup. No tech skills. No design work.\n\nWrite the idea. Publish the page. Share one link.\n\nThat is the workflow.",
   },
   {
     icon: "💬",
@@ -80,11 +80,11 @@ const FEATURE_SECTIONS: FeatureSection[] = [
     icon: "🧠",
     title: "Separate curiosity from buyers",
     description:
-      "Most waitlists stop at curiosity.\n\nValoji goes further.\n\nAs people sign up, you see:\n• Who has the problem right now\n• Who is actively looking for a solution\n• Who is willing to pay\n\nYou're not counting emails. You're identifying buyers.",
+      "Most waitlists stop at curiosity.\n\nValoji goes further.\n\nAs people sign up, you see:\n• Who has the problem right now\n• Who is actively looking for a solution\n• Who is willing to pay\n\nYou are not counting emails. You are identifying buyers.",
   },
   {
     icon: "🎥",
-    title: "Show, don't explain",
+    title: "Show, do not explain",
     description:
       "Embed YouTube videos directly into your pages.\n\nExplain the idea. Show the vision. Increase signups without extra work.",
   },
@@ -92,7 +92,7 @@ const FEATURE_SECTIONS: FeatureSection[] = [
     icon: "📊",
     title: "Real demand — not vanity metrics",
     description:
-      "Followers don't matter. Likes don't matter.\n\nOnly one thing matters:\n\nWill someone raise their hand for this?\n\nValoji shows you that.",
+      "Followers do not matter. Likes do not matter.\n\nOnly one thing matters:\n\nWill someone raise their hand for this?\n\nValoji shows you that.",
   },
   {
     icon: "🗂",
@@ -104,7 +104,7 @@ const FEATURE_SECTIONS: FeatureSection[] = [
     icon: "📱",
     title: "Built for speed",
     description:
-      "Test ideas from your phone. Kill weak ones early. Double down on what's working.",
+      "Test ideas from your phone. Kill weak ones early. Double down on what is working.",
   },
   {
     icon: "🙌",
@@ -113,6 +113,169 @@ const FEATURE_SECTIONS: FeatureSection[] = [
       "No code. No setup. No learning curve.\n\nIf you can write a sentence, you can validate an idea.",
   },
 ];
+
+// Reusable Billing Toggle Component
+function BillingToggle({
+  billingPeriod,
+  onToggle,
+  togglePosition,
+}: {
+  billingPeriod: BillingPeriod;
+  onToggle: (period: BillingPeriod) => void;
+  togglePosition: Animated.SharedValue<number>;
+}) {
+  const toggleIndicatorStyle = useAnimatedStyle(() => {
+    return {
+      transform: [
+        {
+          translateX: interpolate(
+            togglePosition.value,
+            [0, 1],
+            [0, (SCREEN_WIDTH - 64) / 2]
+          ),
+        },
+      ],
+    };
+  });
+
+  return (
+    <View>
+      <View className="bg-neutral-900 rounded-xl p-1 flex-row relative">
+        <Animated.View
+          style={[
+            toggleIndicatorStyle,
+            {
+              position: "absolute",
+              top: 4,
+              left: 4,
+              width: (SCREEN_WIDTH - 64) / 2 - 4,
+              height: 40,
+              borderRadius: 8,
+              backgroundColor: "#262626",
+            },
+          ]}
+        />
+        <Pressable
+          onPress={() => onToggle("monthly")}
+          className="flex-1 py-3 items-center justify-center rounded-lg z-10"
+        >
+          <Text
+            className={`text-base font-medium ${
+              billingPeriod === "monthly" ? "text-white" : "text-neutral-500"
+            }`}
+          >
+            Monthly
+          </Text>
+        </Pressable>
+        <Pressable
+          onPress={() => onToggle("annual")}
+          className="flex-1 py-3 items-center justify-center rounded-lg z-10"
+        >
+          <Text
+            className={`text-base font-medium ${
+              billingPeriod === "annual" ? "text-white" : "text-neutral-500"
+            }`}
+          >
+            Annual
+          </Text>
+        </Pressable>
+      </View>
+      {billingPeriod === "annual" && (
+        <Animated.Text
+          entering={FadeIn.duration(300)}
+          className="text-emerald-400 text-sm text-center mt-2 font-medium"
+        >
+          Save over 40%
+        </Animated.Text>
+      )}
+    </View>
+  );
+}
+
+// Reusable Plan Card Component
+function PlanCard({
+  plan,
+  billingPeriod,
+  isSelected,
+  onSelect,
+}: {
+  plan: PlanOption;
+  billingPeriod: BillingPeriod;
+  isSelected: boolean;
+  onSelect: () => void;
+}) {
+  const getPrice = () => {
+    if (billingPeriod === "monthly") {
+      return `$${plan.monthlyPrice.toFixed(2)}`;
+    }
+    return `$${plan.annualPrice.toFixed(2)}`;
+  };
+
+  const getBillingText = () => {
+    if (billingPeriod === "monthly") {
+      return "/ month";
+    }
+    return `/ month\n$${plan.annualTotal} billed annually`;
+  };
+
+  return (
+    <Pressable
+      onPress={() => {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        onSelect();
+      }}
+      className={`rounded-2xl p-5 border-2 ${
+        isSelected
+          ? "border-emerald-500 bg-neutral-900"
+          : "border-neutral-800 bg-neutral-900/50"
+      }`}
+    >
+      <View className="flex-row items-start justify-between">
+        <View className="flex-1">
+          <View className="flex-row items-center mb-1">
+            <View
+              className={`w-6 h-6 rounded-full border-2 items-center justify-center mr-3 ${
+                isSelected
+                  ? "border-emerald-500 bg-emerald-500"
+                  : "border-neutral-600"
+              }`}
+            >
+              {isSelected && (
+                <Ionicons name="checkmark" size={14} color="#ffffff" />
+              )}
+            </View>
+            <Text className="text-xl font-semibold text-white">{plan.name}</Text>
+            {plan.isRecommended && (
+              <View className="ml-2 px-2 py-0.5 bg-emerald-500/20 rounded">
+                <Text className="text-emerald-400 text-xs font-medium">
+                  Recommended
+                </Text>
+              </View>
+            )}
+          </View>
+          <Text className="text-neutral-400 text-sm ml-9">
+            {billingPeriod === "annual" ? plan.subtitle : "Cancel anytime"}
+          </Text>
+        </View>
+        <View className="items-end">
+          <Text className="text-2xl font-bold text-white">{getPrice()}</Text>
+          <Text className="text-neutral-500 text-sm text-right">
+            {getBillingText()}
+          </Text>
+        </View>
+      </View>
+      {plan.badge && billingPeriod === "annual" && (
+        <View className="mt-3 ml-9">
+          <View className="self-start px-2 py-1 bg-emerald-500/10 rounded border border-emerald-500/30">
+            <Text className="text-emerald-400 text-xs font-medium">
+              {plan.badge}
+            </Text>
+          </View>
+        </View>
+      )}
+    </Pressable>
+  );
+}
 
 export default function PaywallScreen({ navigation }: PaywallScreenProps) {
   const insets = useSafeAreaInsets();
@@ -131,6 +294,7 @@ export default function PaywallScreen({ navigation }: PaywallScreenProps) {
   };
 
   const handleContinue = () => {
+    if (!selectedPlan) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     // TODO: Implement payment flow when RevenueCat is set up
   };
@@ -142,7 +306,7 @@ export default function PaywallScreen({ navigation }: PaywallScreenProps) {
 
   const handleCompareFeatures = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    scrollViewRef.current?.scrollTo({ y: 600, animated: true });
+    scrollViewRef.current?.scrollTo({ y: 500, animated: true });
   };
 
   const handleOpenTerms = () => {
@@ -153,40 +317,12 @@ export default function PaywallScreen({ navigation }: PaywallScreenProps) {
     Linking.openURL("https://valoji.com/privacy");
   };
 
-  const toggleIndicatorStyle = useAnimatedStyle(() => {
-    return {
-      transform: [
-        {
-          translateX: interpolate(
-            togglePosition.value,
-            [0, 1],
-            [0, (SCREEN_WIDTH - 64) / 2]
-          ),
-        },
-      ],
-    };
-  });
-
-  const getPrice = () => {
-    if (billingPeriod === "monthly") {
-      return `$${PLAN.monthlyPrice.toFixed(2)}`;
-    }
-    return `$${PLAN.annualPrice.toFixed(2)}`;
-  };
-
-  const getBillingText = () => {
-    if (billingPeriod === "monthly") {
-      return "/ month";
-    }
-    return `/ month\n$${PLAN.annualTotal} billed annually`;
-  };
-
   return (
     <View className="flex-1 bg-neutral-950">
-      {/* Top Bar */}
+      {/* Top Bar - Fixed */}
       <View
-        className="absolute top-0 left-0 right-0 z-10 px-4"
-        style={{ paddingTop: insets.top + 8 }}
+        className="absolute top-0 left-0 right-0 z-10 px-4 bg-neutral-950"
+        style={{ paddingTop: insets.top + 8, paddingBottom: 8 }}
       >
         <View className="flex-row justify-end">
           <Pressable
@@ -205,159 +341,62 @@ export default function PaywallScreen({ navigation }: PaywallScreenProps) {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
           paddingTop: insets.top + 56,
-          paddingBottom: insets.bottom + 100,
+          paddingBottom: insets.bottom + 24,
         }}
       >
+        {/* ========== TOP CONVERSION ZONE ========== */}
+
         {/* Primary Value Statement */}
         <Animated.View
           entering={FadeInDown.delay(100).duration(500)}
-          className="px-6 mb-8"
+          className="px-6 mb-6"
         >
           <Text className="text-2xl font-semibold text-white text-center">
             Stop guessing. Start validating.
           </Text>
         </Animated.View>
 
-        {/* Billing Toggle */}
+        {/* Top Billing Toggle */}
         <Animated.View
           entering={FadeInDown.delay(200).duration(500)}
           className="px-8 mb-6"
         >
-          <View className="bg-neutral-900 rounded-xl p-1 flex-row relative">
-            {/* Sliding indicator */}
-            <Animated.View
-              style={[
-                toggleIndicatorStyle,
-                {
-                  position: "absolute",
-                  top: 4,
-                  left: 4,
-                  width: (SCREEN_WIDTH - 64) / 2 - 4,
-                  height: 40,
-                  borderRadius: 8,
-                  backgroundColor: "#262626",
-                },
-              ]}
-            />
-            <Pressable
-              onPress={() => handleBillingToggle("monthly")}
-              className="flex-1 py-3 items-center justify-center rounded-lg z-10"
-            >
-              <Text
-                className={`text-base font-medium ${
-                  billingPeriod === "monthly"
-                    ? "text-white"
-                    : "text-neutral-500"
-                }`}
-              >
-                Monthly
-              </Text>
-            </Pressable>
-            <Pressable
-              onPress={() => handleBillingToggle("annual")}
-              className="flex-1 py-3 items-center justify-center rounded-lg z-10"
-            >
-              <Text
-                className={`text-base font-medium ${
-                  billingPeriod === "annual" ? "text-white" : "text-neutral-500"
-                }`}
-              >
-                Annual
-              </Text>
-            </Pressable>
-          </View>
-          {billingPeriod === "annual" && (
-            <Animated.Text
-              entering={FadeIn.duration(300)}
-              className="text-emerald-400 text-sm text-center mt-2 font-medium"
-            >
-              Save over 40%
-            </Animated.Text>
-          )}
+          <BillingToggle
+            billingPeriod={billingPeriod}
+            onToggle={handleBillingToggle}
+            togglePosition={togglePosition}
+          />
         </Animated.View>
 
-        {/* Plan Card */}
+        {/* Top Plan Card */}
         <Animated.View
           entering={FadeInDown.delay(300).duration(500)}
-          className="px-6 mb-6"
+          className="px-6 mb-4"
         >
-          <Pressable
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              setSelectedPlan("pro");
-            }}
-            className={`rounded-2xl p-5 border-2 ${
-              selectedPlan === "pro"
-                ? "border-emerald-500 bg-neutral-900"
-                : "border-neutral-800 bg-neutral-900/50"
-            }`}
-          >
-            <View className="flex-row items-start justify-between">
-              <View className="flex-1">
-                <View className="flex-row items-center mb-1">
-                  <View
-                    className={`w-6 h-6 rounded-full border-2 items-center justify-center mr-3 ${
-                      selectedPlan === "pro"
-                        ? "border-emerald-500 bg-emerald-500"
-                        : "border-neutral-600"
-                    }`}
-                  >
-                    {selectedPlan === "pro" && (
-                      <Ionicons name="checkmark" size={14} color="#ffffff" />
-                    )}
-                  </View>
-                  <Text className="text-xl font-semibold text-white">
-                    {PLAN.name}
-                  </Text>
-                  {PLAN.isRecommended && (
-                    <View className="ml-2 px-2 py-0.5 bg-emerald-500/20 rounded">
-                      <Text className="text-emerald-400 text-xs font-medium">
-                        Recommended
-                      </Text>
-                    </View>
-                  )}
-                </View>
-                <Text className="text-neutral-400 text-sm ml-9">
-                  {billingPeriod === "annual"
-                    ? PLAN.subtitle
-                    : "Cancel anytime"}
-                </Text>
-              </View>
-              <View className="items-end">
-                <Text className="text-2xl font-bold text-white">
-                  {getPrice()}
-                </Text>
-                <Text className="text-neutral-500 text-sm text-right">
-                  {getBillingText()}
-                </Text>
-              </View>
-            </View>
-            {PLAN.badge && billingPeriod === "annual" && (
-              <View className="mt-3 ml-9">
-                <View className="self-start px-2 py-1 bg-emerald-500/10 rounded border border-emerald-500/30">
-                  <Text className="text-emerald-400 text-xs font-medium">
-                    {PLAN.badge}
-                  </Text>
-                </View>
-              </View>
-            )}
-          </Pressable>
+          <PlanCard
+            plan={PLAN}
+            billingPeriod={billingPeriod}
+            isSelected={selectedPlan === "pro"}
+            onSelect={() => setSelectedPlan("pro")}
+          />
         </Animated.View>
 
         {/* Compare Features Link */}
         <Animated.View
           entering={FadeInDown.delay(400).duration(500)}
-          className="px-6 mb-10"
+          className="px-6 mb-8"
         >
           <Pressable
             onPress={handleCompareFeatures}
             className="py-3 items-center active:opacity-70"
           >
             <Text className="text-neutral-400 text-base">
-              {"Compare what's included ↓"}
+              Compare what is included ↓
             </Text>
           </Pressable>
         </Animated.View>
+
+        {/* ========== SCROLLABLE CONTENT ========== */}
 
         {/* Divider */}
         <View className="h-px bg-neutral-800 mx-6 mb-10" />
@@ -388,29 +427,60 @@ export default function PaywallScreen({ navigation }: PaywallScreenProps) {
           </View>
         ))}
 
-        {/* Final CTA Section */}
-        <View className="px-6 mt-6 mb-8">
-          <View className="h-px bg-neutral-800 mb-8" />
-          <Text className="text-xl font-semibold text-white text-center mb-2">
-            Ready to stop guessing?
+        {/* ========== BOTTOM CONVERSION ZONE ========== */}
+
+        {/* Divider */}
+        <View className="h-px bg-neutral-800 mx-6 mt-4 mb-8" />
+
+        {/* Bottom Section Title */}
+        <View className="px-6 mb-6">
+          <Text className="text-xl font-semibold text-white text-center">
+            Choose your plan
           </Text>
-          <Text className="text-neutral-500 text-base text-center mb-6">
-            Pro — ${billingPeriod === "annual" ? "68 / year" : "9.99 / month"}
-            {"\n"}
-            {"That's less than one bad build."}
-          </Text>
+        </View>
+
+        {/* Bottom Billing Toggle (Synced) */}
+        <View className="px-8 mb-6">
+          <BillingToggle
+            billingPeriod={billingPeriod}
+            onToggle={handleBillingToggle}
+            togglePosition={togglePosition}
+          />
+        </View>
+
+        {/* Bottom Plan Card (Synced) */}
+        <View className="px-6 mb-6">
+          <PlanCard
+            plan={PLAN}
+            billingPeriod={billingPeriod}
+            isSelected={selectedPlan === "pro"}
+            onSelect={() => setSelectedPlan("pro")}
+          />
+        </View>
+
+        {/* Primary CTA Button */}
+        <View className="px-6 mb-4">
           <Pressable
             onPress={handleContinue}
-            className="bg-white py-4 rounded-xl items-center active:bg-neutral-200"
+            disabled={!selectedPlan}
+            className={`py-4 rounded-xl items-center ${
+              selectedPlan
+                ? "bg-white active:bg-neutral-200"
+                : "bg-neutral-700"
+            }`}
           >
-            <Text className="text-neutral-900 text-lg font-semibold">
+            <Text
+              className={`text-lg font-semibold ${
+                selectedPlan ? "text-neutral-900" : "text-neutral-400"
+              }`}
+            >
               Continue
             </Text>
           </Pressable>
         </View>
 
-        {/* Footer */}
-        <View className="px-6 mt-4">
+        {/* Trust Text / Footer */}
+        <View className="px-6 mt-2">
           <Text className="text-neutral-600 text-xs text-center mb-2">
             Cancel anytime
           </Text>
@@ -433,27 +503,6 @@ export default function PaywallScreen({ navigation }: PaywallScreenProps) {
           </View>
         </View>
       </ScrollView>
-
-      {/* Sticky CTA Button */}
-      <View
-        className="absolute bottom-0 left-0 right-0 px-6 pt-3 bg-neutral-950"
-        style={{
-          paddingBottom: Math.max(insets.bottom, 16) + 8,
-          shadowColor: "#000",
-          shadowOffset: { width: 0, height: -4 },
-          shadowOpacity: 0.3,
-          shadowRadius: 8,
-        }}
-      >
-        <Pressable
-          onPress={handleContinue}
-          className="bg-white py-4 rounded-xl items-center active:bg-neutral-200"
-        >
-          <Text className="text-neutral-900 text-lg font-semibold">
-            Continue
-          </Text>
-        </Pressable>
-      </View>
     </View>
   );
 }

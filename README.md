@@ -242,17 +242,23 @@ All percentages calculated from **total signups** (not completions):
     - Log out action
     - Delete account with full data cleanup (Apple/Google compliant)
 14. **PaywallScreen** - Full-screen Pro subscription paywall
-    - Dark-themed, conversion-optimized design
-    - Billing toggle (Monthly/Annual) with animated indicator
-    - Plan card with dynamic pricing based on billing period
-    - Sticky "Continue" CTA button at bottom
-    - Scrollable value justification content:
+    - Dark-themed, conversion-optimized design (full-screen takeover, not modal)
+    - **Top Conversion Zone** (above the fold):
+      - Headline: "Stop guessing. Start validating."
+      - Billing toggle (Monthly/Annual) with animated sliding indicator
+      - Plan card with dynamic pricing
+      - "Compare what is included" scroll link
+    - **Scrollable Content**:
       - Problem framing section
       - 9 feature sections with icons
-      - Final CTA reinforcement
-    - Footer with Terms, Privacy, and Restore purchases
-    - Annual plan highlighted as "Recommended" with "Best value" badge
-    - Pricing: $9.99/month or $5.67/month ($68/year)
+    - **Bottom Conversion Zone** (synced with top):
+      - "Choose your plan" title
+      - Synced billing toggle (changes reflect at top)
+      - Synced plan card (same selection state)
+      - Single "Continue" CTA button (disabled until plan selected)
+      - Trust text: Cancel anytime, Restore purchases, Terms/Privacy
+    - State synchronization: Top and bottom selectors share single state
+    - Pricing: $9.99/month or $5.67/month ($68/year annual)
 
 ## Current Implementation
 
