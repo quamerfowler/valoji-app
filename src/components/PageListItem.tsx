@@ -13,8 +13,8 @@ import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { Page } from "../types/models";
 import useSubscribersStore from "../state/subscribersStore";
 
-const DELETE_THRESHOLD = -80;
-const SNAP_POINT = -80;
+const DELETE_BUTTON_WIDTH = 80;
+const SWIPE_THRESHOLD = 40; // How far to swipe before it snaps open
 
 interface PageListItemProps {
   page: Page;
@@ -32,7 +32,8 @@ export default function PageListItem({
   onDelete,
 }: PageListItemProps) {
   const translateX = useSharedValue(0);
-  const isDeleteVisible = useSharedValue(false);
+  const contextX = useSharedValue(0);
+  const isOpen = useSharedValue(false);
 
   // Get real subscriber count from store (excludes test subscribers)
   const getRealSubscribersByPageId = useSubscribersStore(s => s.getRealSubscribersByPageId);
@@ -73,38 +74,54 @@ export default function PageListItem({
   };
 
   const handleDelete = () => {
+    // Reset position first
+    translateX.value = withSpring(0, { damping: 20, stiffness: 200 });
+    isOpen.value = false;
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
     onDelete?.();
   };
 
   const panGesture = Gesture.Pan()
-    .activeOffsetX([-10, 10])
-    .failOffsetY([-5, 5])
-    .onUpdate((event) => {
-      // Only allow swiping left (negative direction)
-      if (event.translationX < 0) {
-        translateX.value = Math.max(event.translationX, SNAP_POINT - 20);
-
-        // Trigger haptic when crossing threshold
-        if (translateX.value <= DELETE_THRESHOLD && !isDeleteVisible.value) {
-          isDeleteVisible.value = true;
-          runOnJS(triggerHaptic)();
-        } else if (translateX.value > DELETE_THRESHOLD && isDeleteVisible.value) {
-          isDeleteVisible.value = false;
-        }
-      } else if (isDeleteVisible.value) {
-        // Allow swiping back to close
-        translateX.value = Math.min(event.translationX + SNAP_POINT, 0);
-      }
+    .activeOffsetX([-15, 15])
+    .failOffsetY([-10, 10])
+    .onStart(() => {
+      contextX.value = translateX.value;
     })
-    .onEnd(() => {
-      if (translateX.value <= DELETE_THRESHOLD) {
-        // Snap to show delete button
-        translateX.value = withSpring(SNAP_POINT, { damping: 20, stiffness: 200 });
-      } else {
-        // Snap back to original position
+    .onUpdate((event) => {
+      const newValue = contextX.value + event.translationX;
+      // Clamp between -DELETE_BUTTON_WIDTH and 0
+      translateX.value = Math.min(0, Math.max(-DELETE_BUTTON_WIDTH, newValue));
+    })
+    .onEnd((event) => {
+      const velocity = event.velocityX;
+
+      // If swiping left with velocity, open it
+      if (velocity < -500) {
+        translateX.value = withSpring(-DELETE_BUTTON_WIDTH, { damping: 20, stiffness: 200 });
+        isOpen.value = true;
+        runOnJS(triggerHaptic)();
+        return;
+      }
+
+      // If swiping right with velocity, close it
+      if (velocity > 500) {
         translateX.value = withSpring(0, { damping: 20, stiffness: 200 });
-        isDeleteVisible.value = false;
+        isOpen.value = false;
+        return;
+      }
+
+      // Otherwise, snap based on position
+      if (translateX.value < -SWIPE_THRESHOLD) {
+        // Snap open
+        translateX.value = withSpring(-DELETE_BUTTON_WIDTH, { damping: 20, stiffness: 200 });
+        if (!isOpen.value) {
+          runOnJS(triggerHaptic)();
+        }
+        isOpen.value = true;
+      } else {
+        // Snap closed
+        translateX.value = withSpring(0, { damping: 20, stiffness: 200 });
+        isOpen.value = false;
       }
     });
 
@@ -113,14 +130,14 @@ export default function PageListItem({
   }));
 
   const deleteButtonStyle = useAnimatedStyle(() => ({
-    opacity: withTiming(translateX.value < -20 ? 1 : 0, { duration: 150 }),
+    opacity: withTiming(translateX.value < -10 ? 1 : 0, { duration: 100 }),
   }));
 
   const handleTap = () => {
-    if (translateX.value < -10) {
-      // If swiped, close it first
+    if (isOpen.value) {
+      // If open, close it
       translateX.value = withSpring(0, { damping: 20, stiffness: 200 });
-      isDeleteVisible.value = false;
+      isOpen.value = false;
     } else {
       onPress();
     }
