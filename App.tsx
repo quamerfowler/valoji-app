@@ -3,8 +3,12 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { NavigationContainer } from "@react-navigation/native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import "react-native-get-random-values";
+import { useEffect } from "react";
 
 import RootNavigator from "./src/navigation/RootNavigator";
+
+// TODO REMOVE: Smoke test import - delete after verifying Firebase works
+import { runFirestoreSmokeTest } from "./src/services/firestore/_smokeTest";
 
 /*
 IMPORTANT NOTICE: DO NOT REMOVE
@@ -28,6 +32,12 @@ const openai_api_key = Constants.expoConfig.extra.apikey;
 */
 
 export default function App() {
+  // TODO REMOVE: Smoke test call - delete after verifying Firebase works
+  useEffect(() => {
+    runFirestoreSmokeTest();
+  }, []);
+  // END TODO REMOVE
+
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
