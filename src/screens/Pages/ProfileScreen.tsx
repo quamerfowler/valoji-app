@@ -10,7 +10,6 @@ import {
   Platform,
   ActivityIndicator,
 } from "react-native";
-import { createWaitlist } from "../../services/firestore/waitlists";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { Ionicons } from "@expo/vector-icons";
@@ -71,9 +70,6 @@ export default function ProfileScreen({ navigation }: ProfileScreenProps) {
     type: "success" | "warning" | "error";
   }>({ visible: false, message: "", type: "success" });
 
-  // Firebase test state
-  const [isTestingFirebase, setIsTestingFirebase] = useState(false);
-
   const showToast = useCallback(
     (message: string, type: "success" | "warning" | "error" = "success") => {
       setToast({ visible: true, message, type });
@@ -84,26 +80,6 @@ export default function ProfileScreen({ navigation }: ProfileScreenProps) {
   const hideToast = useCallback(() => {
     setToast((prev) => ({ ...prev, visible: false }));
   }, []);
-
-  // Handle Firebase test
-  const handleFirebaseTest = useCallback(async () => {
-    setIsTestingFirebase(true);
-    try {
-      const docId = await createWaitlist({
-        title: "Test Waitlist",
-        slug: "test-waitlist",
-        status: "draft",
-      });
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      showToast(`Firebase OK! Doc ID: ${docId.slice(0, 8)}...`, "success");
-    } catch (e) {
-      console.error("Firebase test error:", e);
-      const errorMessage = e instanceof Error ? e.message : "Unknown error";
-      showToast(`Firebase error: ${errorMessage}`, "error");
-    } finally {
-      setIsTestingFirebase(false);
-    }
-  }, [showToast]);
 
   // Handle logout
   const handleLogout = useCallback(() => {
@@ -317,26 +293,6 @@ export default function ProfileScreen({ navigation }: ProfileScreenProps) {
                 <Ionicons name="log-out-outline" size={18} color="#D97706" />
               </View>
               <Text className="text-base text-neutral-900">Log Out</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={20} color="#9CA3AF" />
-          </Pressable>
-
-          {/* Firebase Test (Dev Only) */}
-          <Pressable
-            onPress={handleFirebaseTest}
-            disabled={isTestingFirebase}
-            className="flex-row items-center justify-between px-4 py-4 border-b border-neutral-100 active:bg-neutral-50"
-            style={{ opacity: isTestingFirebase ? 0.6 : 1 }}
-          >
-            <View className="flex-row items-center">
-              <View className="w-9 h-9 rounded-lg bg-green-50 items-center justify-center mr-3">
-                {isTestingFirebase ? (
-                  <ActivityIndicator size="small" color="#22C55E" />
-                ) : (
-                  <Ionicons name="server-outline" size={18} color="#22C55E" />
-                )}
-              </View>
-              <Text className="text-base text-neutral-900">Firebase Test</Text>
             </View>
             <Ionicons name="chevron-forward" size={20} color="#9CA3AF" />
           </Pressable>
