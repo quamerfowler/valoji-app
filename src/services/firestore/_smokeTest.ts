@@ -69,37 +69,33 @@ export async function runFirestoreSmokeTest(): Promise<void> {
     console.log("");
 
   } catch (error) {
-    console.error("==========================================");
-    console.error("[SMOKE TEST] FAILED!");
-    console.error("==========================================");
+    console.log("==========================================");
+    console.log("[SMOKE TEST] FAILED!");
+    console.log("==========================================");
 
     if (error instanceof Error) {
-      console.error("[SMOKE TEST] Error:", error.message);
+      console.log("[SMOKE TEST] Error:", error.message);
 
       // Provide helpful troubleshooting based on error type
-      if (error.message.includes("permission-denied")) {
-        console.error("[SMOKE TEST] Firestore security rules are blocking writes.");
-        console.error("[SMOKE TEST] Fix: Update Firestore rules to allow writes to _smoke collection");
+      if (error.message.includes("permission") || error.message.includes("Permission")) {
+        console.log("[SMOKE TEST] Firestore security rules are blocking writes.");
+        console.log("[SMOKE TEST] Fix: Update Firestore rules to allow writes to _smoke collection");
       } else if (error.message.includes("unavailable") || error.message.includes("network")) {
-        console.error("[SMOKE TEST] Network issue - cannot reach Firestore.");
-        console.error("[SMOKE TEST] Fix: Check internet connection and Firebase project status");
+        console.log("[SMOKE TEST] Network issue - cannot reach Firestore.");
+        console.log("[SMOKE TEST] Fix: Check internet connection and Firebase project status");
       } else if (error.message.includes("invalid-argument") || error.message.includes("configuration")) {
-        console.error("[SMOKE TEST] Firebase configuration issue.");
-        console.error("[SMOKE TEST] Fix: Verify EXPO_PUBLIC_FIREBASE_* env variables are set correctly");
+        console.log("[SMOKE TEST] Firebase configuration issue.");
+        console.log("[SMOKE TEST] Fix: Verify EXPO_PUBLIC_FIREBASE_* env variables are set correctly");
       }
-
-      console.error("");
-      console.error("[SMOKE TEST] Full error:", error);
     } else {
-      console.error("[SMOKE TEST] Unknown error:", error);
+      console.log("[SMOKE TEST] Unknown error:", error);
     }
 
-    console.error("");
-    console.error("[SMOKE TEST] Troubleshooting checklist:");
-    console.error("  1. Check .env has all EXPO_PUBLIC_FIREBASE_* variables");
-    console.error("  2. Verify Firebase project exists at console.firebase.google.com");
-    console.error("  3. Ensure Firestore Database is enabled (not just Realtime Database)");
-    console.error("  4. Check Firestore security rules allow writes");
-    console.error("");
+    console.log("");
+    console.log("[SMOKE TEST] Troubleshooting checklist:");
+    console.log("  1. Check .env has all EXPO_PUBLIC_FIREBASE_* variables");
+    console.log("  2. Verify Firebase project exists at console.firebase.google.com");
+    console.log("  3. Ensure Firestore Database is enabled (not just Realtime Database)");
+    console.log("  4. Check Firestore security rules allow writes");
   }
 }
