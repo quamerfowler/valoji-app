@@ -1,9 +1,11 @@
 import React from "react";
 import { View, Text, Pressable, Modal, Dimensions } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { BlurView } from "expo-blur";
 import * as Haptics from "expo-haptics";
-import Animated, { FadeInUp } from "react-native-reanimated";
+import Animated, {
+  FadeIn,
+  ZoomIn,
+} from "react-native-reanimated";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
@@ -32,84 +34,90 @@ export default function WaitlistLimitModal({
     <Modal
       visible={visible}
       transparent
-      animationType="fade"
+      animationType="none"
       onRequestClose={handleClose}
     >
-      <View className="flex-1 justify-center items-center">
-        {/* Backdrop with blur effect */}
-        <Pressable
-          className="absolute inset-0"
-          onPress={handleClose}
-        >
-          <BlurView
-            intensity={20}
-            tint="dark"
-            style={{
-              flex: 1,
-              backgroundColor: "rgba(0,0,0,0.75)",
-            }}
-          />
-        </Pressable>
-
-        {/* Modal content - compact, centered mid-screen */}
+      <View className="flex-1" style={{ paddingTop: "30%" }}>
+        {/* Dark overlay backdrop */}
         <Animated.View
-          entering={FadeInUp.duration(300).springify()}
-          className="bg-neutral-900 rounded-2xl overflow-hidden border border-white/10"
-          style={{
-            width: SCREEN_WIDTH - 48,
-            maxWidth: 340,
-            shadowColor: "#000",
-            shadowOffset: { width: 0, height: 8 },
-            shadowOpacity: 0.5,
-            shadowRadius: 24,
-            elevation: 20,
-          }}
+          entering={FadeIn.duration(200)}
+          className="absolute inset-0"
         >
-          {/* Close button - top right */}
-          <View className="absolute top-3 right-3 z-10">
+          <Pressable
+            className="flex-1"
+            onPress={handleClose}
+            style={{ backgroundColor: "rgba(0,0,0,0.85)" }}
+          />
+        </Animated.View>
+
+        {/* Modal content - positioned 30-40% from top */}
+        <View className="items-center px-6">
+          <Animated.View
+            entering={ZoomIn.duration(250).springify().damping(15)}
+            style={{
+              width: SCREEN_WIDTH - 48,
+              maxWidth: 360,
+              backgroundColor: "#0F0F0F",
+              borderRadius: 20,
+              borderWidth: 1,
+              borderColor: "rgba(255,255,255,0.08)",
+              shadowColor: "#000",
+              shadowOffset: { width: 0, height: 16 },
+              shadowOpacity: 0.6,
+              shadowRadius: 32,
+              elevation: 24,
+            }}
+          >
+            {/* Close button - small X in top-right */}
             <Pressable
               onPress={handleClose}
-              className="w-8 h-8 items-center justify-center rounded-full bg-white/10 active:bg-white/20"
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              className="absolute top-4 right-4 z-10 w-7 h-7 items-center justify-center rounded-full active:opacity-60"
+              style={{ backgroundColor: "rgba(255,255,255,0.08)" }}
+              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
             >
-              <Ionicons name="close" size={16} color="#ffffff" />
+              <Ionicons name="close" size={14} color="rgba(255,255,255,0.5)" />
             </Pressable>
-          </View>
 
-          {/* Content */}
-          <View className="px-6 pt-8 pb-6">
-            {/* Headline */}
-            <Text className="text-xl font-semibold text-white mb-3">
-              {"You've hit the free limit"}
-            </Text>
-
-            {/* Body */}
-            <Text className="text-base text-white/60 mb-6 leading-6">
-              Upgrade to validate more ideas and keep testing without interruption.
-            </Text>
-
-            {/* Primary CTA */}
-            <Pressable
-              onPress={handleUpgrade}
-              className="bg-white py-4 rounded-xl items-center active:bg-neutral-200"
-              style={{
-                shadowColor: "#fff",
-                shadowOffset: { width: 0, height: 0 },
-                shadowOpacity: 0.1,
-                shadowRadius: 12,
-              }}
-            >
-              <Text className="text-neutral-900 text-base font-semibold">
-                Upgrade to Pro
+            {/* Content */}
+            <View className="px-7 pt-10 pb-7">
+              {/* Headline - neutral, system-level */}
+              <Text
+                className="text-[22px] font-semibold text-white tracking-tight"
+                style={{ letterSpacing: -0.3 }}
+              >
+                {"You've hit the free limit"}
               </Text>
-            </Pressable>
 
-            {/* Micro-copy */}
-            <Text className="text-white/30 text-xs text-center mt-4">
-              Stop guessing. Start validating.
-            </Text>
-          </View>
-        </Animated.View>
+              {/* Supporting text - single sentence, outcome-driven */}
+              <Text
+                className="text-[15px] text-white/50 mt-3 mb-7 leading-[22px]"
+                style={{ letterSpacing: -0.1 }}
+              >
+                Upgrade to validate more ideas and keep testing without interruption.
+              </Text>
+
+              {/* Primary CTA - matches paywall Continue button style */}
+              <Pressable
+                onPress={handleUpgrade}
+                className="py-[15px] rounded-xl items-center active:opacity-90"
+                style={{
+                  backgroundColor: "#FFFFFF",
+                  shadowColor: "#fff",
+                  shadowOffset: { width: 0, height: 0 },
+                  shadowOpacity: 0.15,
+                  shadowRadius: 16,
+                }}
+              >
+                <Text
+                  className="text-[16px] font-semibold"
+                  style={{ color: "#0A0A0A", letterSpacing: -0.2 }}
+                >
+                  Upgrade to Pro
+                </Text>
+              </Pressable>
+            </View>
+          </Animated.View>
+        </View>
       </View>
     </Modal>
   );
