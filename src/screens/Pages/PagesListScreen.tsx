@@ -8,10 +8,12 @@ import * as Haptics from "expo-haptics";
 import { MainStackParamList, Page } from "../../types/models";
 import useAuthStore from "../../state/authStore";
 import usePagesStore from "../../state/pagesStore";
+import useSubscribersStore from "../../state/subscribersStore";
 import PageListItem from "../../components/PageListItem";
 import EmptyState from "../../components/EmptyState";
 import Toast from "../../components/Toast";
 import WaitlistLimitModal from "../../components/WaitlistLimitModal";
+import DeleteConfirmationModal from "../../components/DeleteConfirmationModal";
 
 const FREE_WAITLIST_LIMIT = 3;
 
@@ -40,6 +42,17 @@ export default function PagesListScreen({ navigation }: PagesListScreenProps) {
     message: string;
     type: "success" | "warning" | "error";
   }>({ visible: false, message: "", type: "success" });
+
+  // Delete modal state
+  const [deleteModal, setDeleteModal] = useState<{
+    visible: boolean;
+    pageId: string | null;
+    pageName: string;
+  }>({ visible: false, pageId: null, pageName: "" });
+
+  // Store actions for deletion
+  const deletePage = usePagesStore(s => s.deletePage);
+  const deleteAllPageData = useSubscribersStore(s => s.deleteAllPageData);
 
   // Filter pages based on search query
   const filteredPages = useMemo(() => {
@@ -111,6 +124,37 @@ export default function PagesListScreen({ navigation }: PagesListScreenProps) {
       showToast("Could not copy link. Please try again.", "error");
     }
   }, [showToast]);
+
+  const handleDeleteRequest = useCallback((page: Page) => {
+    setDeleteModal({
+      visible: true,
+      pageId: page.id,
+      pageName: page.name,
+    });
+  }, []);
+
+  const handleDeleteConfirm = useCallback(async () => {
+    if (!deleteModal.pageId) return;
+
+    const pageId = deleteModal.pageId;
+
+    // Close modal first
+    setDeleteModal({ visible: false, pageId: null, pageName: "" });
+
+    // Delete all subscribers and messages for this page
+    deleteAllPageData(pageId);
+
+    // Delete page from store
+    await deletePage(pageId);
+
+    // Show success toast
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    showToast("Waitlist deleted", "success");
+  }, [deleteModal.pageId, deletePage, deleteAllPageData, showToast]);
+
+  const handleDeleteCancel = useCallback(() => {
+    setDeleteModal({ visible: false, pageId: null, pageName: "" });
+  }, []);
 
   return (
     <View className="flex-1 bg-neutral-50">
@@ -208,6 +252,7 @@ export default function PagesListScreen({ navigation }: PagesListScreenProps) {
               onPress={() => navigation.navigate("SubscribersMessaging", { pageId: page.id })}
               onEdit={() => navigation.navigate("PageEditor", { pageId: page.id })}
               onCopyLink={() => handleCopyLink(page)}
+              onDelete={() => handleDeleteRequest(page)}
             />
           ))}
 
@@ -229,6 +274,15 @@ export default function PagesListScreen({ navigation }: PagesListScreenProps) {
         visible={showLimitModal}
         onClose={() => setShowLimitModal(false)}
         onUpgrade={handleUpgradePress}
+      />
+
+      {/* Delete confirmation modal */}
+      <DeleteConfirmationModal
+        visible={deleteModal.visible}
+        title="Delete waitlist?"
+        message="This will permanently delete this waitlist and its subscribers. This can't be undone."
+        onCancel={handleDeleteCancel}
+        onConfirm={handleDeleteConfirm}
       />
     </View>
   );
