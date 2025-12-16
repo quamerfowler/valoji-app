@@ -482,7 +482,7 @@ export default function PaywallScreen({ navigation }: PaywallScreenProps) {
         {/* Top Plan Card */}
         <Animated.View
           entering={FadeInDown.delay(300).duration(500)}
-          className="px-6 mb-8"
+          className="px-6 mb-5"
         >
           <PlanCard
             plan={PLAN}
@@ -490,6 +490,36 @@ export default function PaywallScreen({ navigation }: PaywallScreenProps) {
             isSelected={selectedPlan === "pro"}
             onSelect={() => setSelectedPlan("pro")}
           />
+        </Animated.View>
+
+        {/* Primary Continue CTA - Immediately below plan card */}
+        <Animated.View
+          entering={FadeInDown.delay(350).duration(500)}
+          className="px-6 mb-8"
+        >
+          <Pressable
+            onPress={handleContinue}
+            disabled={!selectedPlan}
+            className={`py-4 rounded-xl items-center ${
+              selectedPlan
+                ? "bg-white active:bg-neutral-200"
+                : "bg-neutral-700"
+            }`}
+            style={{
+              shadowColor: "#fff",
+              shadowOffset: { width: 0, height: 0 },
+              shadowOpacity: 0.2,
+              shadowRadius: 12,
+            }}
+          >
+            <Text
+              className={`text-lg font-semibold ${
+                selectedPlan ? "text-black" : "text-neutral-400"
+              }`}
+            >
+              Continue
+            </Text>
+          </Pressable>
         </Animated.View>
 
         {/* ========== FEATURE SECTION ========== */}
