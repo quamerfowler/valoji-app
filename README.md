@@ -309,6 +309,31 @@ To make this production-ready with real web landing pages and email sending:
 4. Set up Firestore security rules for user data isolation
 5. **Integrate SendGrid for transactional emails**
 
+## Firebase Integration (Current)
+
+Firebase Firestore is now connected using the Firebase Web SDK.
+
+### Files
+- `src/lib/firebase.ts` - Firebase initialization (Firestore + Auth exports)
+- `src/services/firestore/waitlists.ts` - Waitlist CRUD operations
+- `src/services/firestore/subscribers.ts` - Subscriber operations
+
+### Environment Variables Required
+```
+EXPO_PUBLIC_FIREBASE_API_KEY=your-api-key
+EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN=your-project.firebaseapp.com
+EXPO_PUBLIC_FIREBASE_PROJECT_ID=your-project-id
+EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET=your-project.appspot.com
+EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=your-sender-id
+EXPO_PUBLIC_FIREBASE_APP_ID=your-app-id
+```
+
+### Testing Firebase Connection
+1. Go to Profile screen (tap profile icon in top-right)
+2. Tap "Firebase Test" button
+3. Success toast shows doc ID if connection works
+4. Check Firebase Console > Firestore > waitlists collection for test document
+
 ## Campaign System Architecture
 
 The email campaign system uses a batched queue architecture designed to scale:
